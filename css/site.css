@@ -190,3 +190,10 @@ a:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
 .still .steps li { position: static; opacity: 1; visibility: visible; }
 .still .rail, .still .leader, .still .cue { display: none; }
 .still .hero .car { position: absolute; }
+
+/* The bar over the o in sobl. */
+.last .o { position: relative; }
+.last .o::before {
+  content: ""; position: absolute; left: 50%; width: 0.5em; top: 0.37em;
+  height: 0.07em; background: currentColor; transform: translateX(-50%);
+}
