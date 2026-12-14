@@ -29,6 +29,7 @@
       p.setAttribute("pathLength", "1");
       p.style.strokeDasharray = "1 1";
     }
+    if (el.dataset.art) el.art = await fetch(el.dataset.art).then((r) => r.json());
     wheels(el);
     el.drawn = -1;
     draw(el, still ? 1 : 0);
@@ -75,7 +76,6 @@
     el.wheels = [];
     el.angle = 0;
     el.spin = +(el.dataset.dir || 1);
-    const shape = rim(el.dataset.rim || "5 single .08 .06");
     const g = document.createElementNS(NS, "g");
     el.svg.appendChild(g);
     const add = (d, cls) => {
@@ -88,6 +88,8 @@
       el.paths.push(p);
       return p;
     };
+    if (el.art) return drawnWheels(el, add);
+    const shape = rim(el.dataset.rim || "5 single .08 .06");
     for (const [cx, cy, rx, ry, deg] of list) {
       const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
       const map = (r, t) => {
@@ -106,6 +108,31 @@
         shape.turning.forEach((pts, i) => lines[i].setAttribute("d", "M" + pts.map(([r, t]) => map(r, t + th)).join("L")));
       };
       w.set(0);
+      el.wheels.push(w);
+    }
+  }
+
+  // Wheels traced from the photo (tools/draw_car.py): lines in each wheel's unit circle.
+  // Rings stay put; everything else is turned about the axle and mapped back each frame.
+  function drawnWheels(el, add) {
+    for (const { e: [cx, cy, rx, ry, deg], lines } of el.art) {
+      const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+      const map = (u, v) => `${(cx + u * rx * c - v * ry * s).toFixed(1)} ${(cy + u * rx * s + v * ry * c).toFixed(1)}`;
+      const d = (pts, closed, co = 1, si = 0) =>
+        "M" + pts.map(([u, v]) => map(u * co - v * si, u * si + v * co)).join("L") + (closed ? "Z" : "");
+      const moving = [];
+      for (const l of lines) {
+        const p = add(d(l.p, l.closed), l.cls);
+        if (!l.still) moving.push([p, l]);
+      }
+      const w = { last: null };
+      w.set = (th) => {
+        th = Math.round(th * 400) / 400;
+        if (th === w.last) return;
+        w.last = th;
+        const co = Math.cos(th), si = Math.sin(th);
+        for (const [p, l] of moving) p.setAttribute("d", d(l.p, l.closed, co, si));
+      };
       el.wheels.push(w);
     }
   }
@@ -296,15 +323,13 @@
     gsap.to(intro, { p: 1, duration: 3.2, delay: 0.25, ease: "power2.inOut", onUpdate: () => draw(heroCar, intro.p) });
   }
 
-  /* ---------- Intro: one car, two dips ----------
-     The car never leaves. To reach the sheet, its white lines fade almost into the black;
-     on one frame the black becomes paper and the lines become faint ink; then the ink
-     darkens and the sheet draws itself in around the car. Leaving runs the same dip the
-     other way, and the car lands where the first project picks it up. */
+  /* ---------- Intro: one car, two fades ----------
+     The car never leaves. The black fades through grey to paper while the white lines
+     fade through grey to ink, and the sheet draws itself in around the car. Leaving runs
+     the same fade back, and the car lands where the first project picks it up. */
   const seg = (p, a, b) => clamp((p - a) / (b - a));
   const WHITE = [242, 242, 240], BLACK = [0, 0, 0], INK = [22, 22, 22], PAPER = [246, 246, 243];
   const mix = (a, b, t) => `rgb(${a.map((v, i) => Math.round(lerp(v, b[i], t)))})`;
-  const FLIP_IN = 0.17, FLIP_OUT = 0.8;
   function introAt(q, c0) {
     const car = heroCar;
     // Camera: under the name, then onto the sheet, then to the first project's framing.
@@ -320,24 +345,22 @@
     nameEl.style.visibility = n >= 1 ? "hidden" : "";
     hint.style.opacity = 1 - seg(q, 0, 0.05);
 
-    // Contrast of the lines against the background, dipping to 0.12 at each flip.
-    const onPaper = q >= FLIP_IN && q < FLIP_OUT;
-    let k;
-    if (q < FLIP_IN) k = 1 - 0.88 * ease(seg(q, 0.05, FLIP_IN));
-    else if (q < 0.5) k = 0.12 + 0.88 * ease(seg(q, FLIP_IN, 0.3));
-    else if (q < FLIP_OUT) k = 1 - 0.88 * ease(seg(q, 0.68, FLIP_OUT));
-    else k = 0.12 + 0.88 * ease(seg(q, FLIP_OUT, 0.93));
-    const line = onPaper ? mix(PAPER, INK, k) : mix(BLACK, WHITE, k);
+    // How far the background is from black to paper. The lines stay light while it is
+    // dark, turn to ink quickly as it passes mid-grey, then stay dark on the paper.
+    const t = q < 0.5 ? ease(seg(q, 0.05, 0.28)) : 1 - ease(seg(q, 0.7, 0.93));
+    const lt = ease(seg(t, 0.4, 0.62));
+    const line = mix(WHITE, INK, lt);
     car.style.setProperty("--line", line);
-    pin0.style.setProperty("--paper", onPaper ? 1 : 0);
+    pin0.style.setProperty("--paper", t.toFixed(4));
+    const onPaper = t > 0.5;
 
     // The frame and the dimensions draw in after the first flip and fade before the second.
     const out = 1 - ease(seg(q, 0.62, 0.7));
     frameRect.style.strokeDashoffset = 1 - ease(seg(q, 0.2, 0.36));
     frameRect.style.stroke = line;
-    frameRect.parentNode.style.opacity = onPaper ? out : 0;
+    frameRect.parentNode.style.opacity = out * seg(t, 0.85, 1);
     if (car.dimG) {
-      car.dimG.style.opacity = onPaper ? out : 0;
+      car.dimG.style.opacity = out * seg(t, 0.85, 1);
       car.dimLines.forEach((l, i) => {
         const p = ease(seg(q, 0.26 + i * 0.025, 0.38 + i * 0.025));
         if (l.classList.contains("cl")) l.style.opacity = p;
