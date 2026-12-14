@@ -1,6 +1,9 @@
 """Detailed line drawing of a car: an XDoG sketch, vectorised, over hand-placed lines.
 
-  python tools/sketch_car.py spec.json photo.png mask.png name [--preview out.png]
+  python tools/sketch_car.py spec.json photo.png mask.png name [--hi photo4x.png] [--preview out.png]
+
+--hi is the same crop at 4 px per unit (with photo4x-mask.png beside it); with it, a
+Sato ridge filter adds thin dark lines (shut lines, lettering) as single centre lines.
 
 photo.png and mask.png are the car at 2 pixels per drawing unit, cropped as trace_car.py
 crops it (the drawing is 1400 units wide). spec.json is the same file draw_car.py takes:
@@ -31,6 +34,9 @@ SIGMA, K, P, PHI = 0.8, 1.6, 22, 60   # XDoG
 MIN_LEN = 14        # drawing units; shorter strokes are specks
 NEAR = 2.6          # a detail stroke this close to a structure line repeats it
 TYRE = 1.25         # tyre ring, in rim radii
+RIDGE = 0.025       # Sato ridge threshold (4x photo)
+RIDGE_LEN = 6       # ridges are cleaner, so shorter ones are kept
+FINE_LEN = 1.5      # inside "fine" boxes (lettering) almost everything is kept
 
 
 def xdog(gray):
@@ -123,6 +129,7 @@ def wheel_uv(e, x, y):
 def main(spec_path, photo_path, mask_path, name, *rest):
     spec = json.load(open(spec_path))
     preview = rest[rest.index("--preview") + 1] if "--preview" in rest else None
+    hi = rest[rest.index("--hi") + 1] if "--hi" in rest else None
     photo = cv2.imread(photo_path)
     mask = cv2.imread(mask_path, 0)
     h, w = mask.shape
@@ -159,14 +166,44 @@ def main(spec_path, photo_path, mask_path, name, *rest):
         fl = fdog(cv2.cvtColor(photo, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255)
         thin[rim > 0] = skeletonize((fl < 0.5) & (rim > 0))[rim > 0]
     raw = [blur1(np.array(s, float) / PX, 2.0, False) for s in link(thin) if len(s) >= 4]
+    edges = [blur1(p, 1.5, False) for p in join(raw)]
+
+    # Ridges: thin dark lines (shut lines, lettering, slats) found at 4x as single centre
+    # lines. Edge strokes that sit on a ridge are dropped so nothing is drawn twice.
+    ridges = []
+    if hi:
+        from skimage.filters import sato
+        from skimage.morphology import remove_small_holes, remove_small_objects
+        hp, hm = cv2.imread(hi), cv2.imread(hi.replace(".png", "-mask.png"), 0)
+        S = hp.shape[1] / W
+        g4 = cv2.cvtColor(hp, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255
+        r = sato(g4, sigmas=(1.5, 2.5), black_ridges=True)
+        m = (r > RIDGE) & (cv2.erode((hm > 128).astype(np.uint8), np.ones((9, 9), np.uint8)) > 0)
+        m = remove_small_holes(m, max_size=60)
+        m = remove_small_objects(m, max_size=40)
+        rr = [blur1(np.array(q, float) / S, 1.2, False) for q in link(skeletonize(m).astype(np.uint8)) if len(q) >= 4]
+        ridges = [blur1(p, 1.0, False) for p in join(rr, gap=4.0, max_turn=35)]
+        on_ridge = np.zeros((h, w), np.uint8)
+        for p in ridges:
+            if len(p) > 1:
+                cv2.polylines(on_ridge, [np.round(p * PX).astype(np.int32)], False, 255, max(1, round(1.6 * PX * 2)))
+        def mostly_on(p):
+            xi = np.clip(np.round(p[:, 0] * PX).astype(int), 0, w - 1)
+            yi = np.clip(np.round(p[:, 1] * PX).astype(int), 0, h - 1)
+            return np.mean(on_ridge[yi, xi] > 0) > 0.6
+        edges = [p for p in edges if not mostly_on(p)]
+
     detail, wheel_lines = [], [[] for _ in wheels]
-    for p in join(raw):
-        p = blur1(p, 1.5, False)
+    for p, min_len in [(p, MIN_LEN) for p in edges] + [(p, RIDGE_LEN) for p in ridges]:
         L = float(np.sum(np.linalg.norm(np.diff(p, axis=0), axis=1)))
-        if L < MIN_LEN:
+        mid = p[len(p) // 2]
+        fine = any(x0 <= mid[0] <= x1 and y0 <= mid[1] <= y1 for x0, y0, x1, y1 in spec.get("fine", []))
+        if L < (FINE_LEN if fine else min_len):
+            continue
+        # specks in the paint come out as tiny loops: keep strokes that actually go somewhere
+        if not fine and np.hypot(*np.ptp(p, axis=0)) < 7:
             continue
         # quiet boxes: busy areas (reflections, lamp internals) keep only long strokes
-        mid = p[len(p) // 2]
         if any(x0 <= mid[0] <= x1 and y0 <= mid[1] <= y1 and L < m for x0, y0, x1, y1, m in spec.get("quiet", [])):
             continue
         # which wheel, if any, and where in it
