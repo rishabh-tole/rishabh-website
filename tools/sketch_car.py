@@ -31,11 +31,12 @@ from trace_car import link                                              # noqa: 
 
 L0 = 0.006          # reflection flattening
 SIGMA, K, P, PHI = 0.8, 1.6, 22, 60   # XDoG
-MIN_LEN = 14        # drawing units; shorter strokes are specks
+MIN_LEN = 12        # drawing units; shorter strokes are specks
 NEAR = 2.6          # a detail stroke this close to a structure line repeats it
 TYRE = 1.25         # tyre ring, in rim radii
-RIDGE = 0.025       # Sato ridge threshold (4x photo)
-RIDGE_LEN = 6       # ridges are cleaner, so shorter ones are kept
+RIDGE = 0.03        # Sato ridge threshold (4x photo, after CLAHE)
+CLAHE = 2.0         # local contrast equalisation before the ridge filter
+RIDGE_LEN = 5       # ridges are cleaner, so shorter ones are kept
 FINE_LEN = 1.5      # inside "fine" boxes (lettering) almost everything is kept
 
 
@@ -176,9 +177,20 @@ def main(spec_path, photo_path, mask_path, name, *rest):
         from skimage.morphology import remove_small_holes, remove_small_objects
         hp, hm = cv2.imread(hi), cv2.imread(hi.replace(".png", "-mask.png"), 0)
         S = hp.shape[1] / W
-        g4 = cv2.cvtColor(hp, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255
-        r = sato(g4, sigmas=(1.5, 2.5), black_ridges=True)
-        m = (r > RIDGE) & (cv2.erode((hm > 128).astype(np.uint8), np.ones((9, 9), np.uint8)) > 0)
+        # Even out the light first, so the shaded rear gets as much line as the lit front;
+        # the rims and lettering keep the plain photo, where equalising only adds noise.
+        g0 = cv2.cvtColor(hp, cv2.COLOR_BGR2GRAY)
+        g8 = cv2.createCLAHE(clipLimit=CLAHE, tileGridSize=(8, 8)).apply(g0)
+        r = sato(g8.astype(np.float32) / 255, sigmas=(1.5, 2.5), black_ridges=True)
+        plain = np.zeros(g0.shape, np.uint8)
+        for cx, cy, rx, ry, deg in wheels:
+            cv2.ellipse(plain, (round(cx * S), round(cy * S)), (round(rx * S * 1.02), round(ry * S * 1.02)), deg, 0, 360, 1, -1)
+        for x0, y0, x1, y1 in spec.get("fine", []):
+            plain[round(y0 * S):round(y1 * S), round(x0 * S):round(x1 * S)] = 1
+        if plain.any():
+            r0 = sato(g0.astype(np.float32) / 255, sigmas=(1.5, 2.5), black_ridges=True)
+            r = np.where(plain > 0, r0 * RIDGE / 0.025, r)
+        m = (r > spec.get("ridge", RIDGE)) & (cv2.erode((hm > 128).astype(np.uint8), np.ones((9, 9), np.uint8)) > 0)
         m = remove_small_holes(m, max_size=60)
         m = remove_small_objects(m, max_size=40)
         rr = [blur1(np.array(q, float) / S, 1.2, False) for q in link(skeletonize(m).astype(np.uint8)) if len(q) >= 4]

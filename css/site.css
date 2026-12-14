@@ -128,14 +128,15 @@ a:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
 .sheet { position: absolute; inset: 0; z-index: 4; color: var(--ink2); pointer-events: none; }
 .hello { position: absolute; left: calc(var(--pad) * 1.9); top: calc(var(--pad) * 1.9 + 40px); width: min(540px, 36vw); }
 .hello h2 { font-weight: 300; font-size: clamp(38px, 4.2vw, 66px); line-height: 1; letter-spacing: -.035em; }
-.hello p { margin-top: 20px; color: var(--dim2); font-size: clamp(16px, 1.25vw, 19px); line-height: 1.5; max-width: 30em; }
-.notes { position: absolute; left: calc(var(--pad) * 1.9); bottom: calc(var(--pad) * 1.9); width: min(940px, calc(100vw - var(--pad) * 3.8 - 380px)); }
+.hello p { margin-top: 22px; color: var(--dim2); font-size: clamp(17px, 1.35vw, 21px); line-height: 1.5; max-width: 26em; }
+.hello p.next { margin-top: 10px; color: var(--ink2); }
+.notes { position: absolute; left: calc(var(--pad) * 1.9); bottom: calc(var(--pad) * 1.9); width: min(560px, 37vw); }
 .tag { font: 400 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim2); margin-bottom: 12px; }
-.notes ol { counter-reset: n; display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(3, auto); column-gap: 36px; border-top: 1px solid var(--hair); }
+.notes ol { counter-reset: n; border-top: 1px solid var(--hair); }
 .notes li {
-  counter-increment: n; display: grid; grid-template-columns: 34px 62px 1fr; align-items: baseline;
-  padding: 10px 0; border-bottom: 1px solid var(--hair);
-  font-size: clamp(15px, 1.2vw, 18px); line-height: 1.38;
+  counter-increment: n; display: grid; grid-template-columns: 40px 78px 1fr; align-items: baseline;
+  padding: clamp(12px, 1.9vh, 22px) 0; border-bottom: 1px solid var(--hair);
+  font-size: clamp(15px, 1.25vw, 19px); line-height: 1.4;
 }
 .notes li::before { content: counter(n, decimal-leading-zero); font: 400 11px var(--mono); color: var(--dim2); }
 .notes b { font: 400 11px var(--wide); letter-spacing: .06em; text-transform: uppercase; }
@@ -194,9 +195,6 @@ a:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
 .rail button.on { color: var(--ink); }
 
 
-/* ---------- The last word ---------- */
-.last { height: 100svh; display: grid; place-items: center; position: relative; }
-.last h2 { font: 400 clamp(30px, 5.4vw, 92px)/1 var(--wide); letter-spacing: -.02em; text-align: center; }
 
 /* ---------- Contact ---------- */
 .contact { position: relative; padding: 22svh var(--pad) var(--pad); }
@@ -237,7 +235,7 @@ a:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
   .notes { left: calc(var(--pad) * 1.2); right: calc(var(--pad) * 1.2); bottom: calc(var(--pad) * 1.2); width: auto; }
   .notes ol { display: block; }
   .notes b { font-size: 9.5px; }
-  .notes li { grid-template-columns: 54px 1fr; font-size: 13.5px; padding: 6px 0; }
+  .notes li { grid-template-columns: 54px 1fr; font-size: 14px; padding: 9px 0; }
   .notes li::before { display: none; }
   .dims text { font-size: 44px; }
   .contact em { display: none; }
@@ -261,9 +259,3 @@ a:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
 .still .hello, .still .notes .tag, .still .notes li, .still .block, .still .name span { opacity: 1; }
 .still .dims { display: none; }
 
-/* The bar over the o in sobl. */
-.last .o, .notes .o { position: relative; }
-.last .o::before, .notes .o::before {
-  content: ""; position: absolute; left: 50%; width: 0.5em; top: 0.37em;
-  height: 0.07em; background: currentColor; transform: translateX(-50%);
-}

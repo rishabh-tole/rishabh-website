@@ -309,7 +309,7 @@
     // The first car's two extra shots: big under the name, then on the drawing sheet.
     if (heroCar.base) {
       heroCar.heroCam = small() ? shot(heroCar, vw * 0.96, vw / 2, vh * 0.58) : shot(heroCar, Math.min(1180, vw * 0.84), vw / 2, vh * 0.6);
-      heroCar.aboutCam = small() ? shot(heroCar, vw * 0.84, vw * 0.48, vh * 0.385) : shot(heroCar, Math.min(960, vw * 0.48), vw * 0.69, vh * 0.33);
+      heroCar.aboutCam = small() ? shot(heroCar, vw * 0.9, vw * 0.48, vh * 0.43) : shot(heroCar, Math.min(1080, vw * 0.52), vw * 0.7, vh * 0.36);
     }
   }
 
@@ -550,7 +550,6 @@
     if (still) return;
     for (const sc of scenes) if (!sc.st) sc.st = ScrollTrigger.create({ trigger: sc.sec, start: "top top", end: "bottom bottom" });
     gsap.from(".contact h2, .contact li", { y: 40, opacity: 0, duration: 1.2, stagger: 0.08, ease: "expo.out", scrollTrigger: { trigger: ".contact", start: "top 70%" } });
-    gsap.from(".last h2", { yPercent: 30, opacity: 0, duration: 1.6, ease: "expo.out", scrollTrigger: { trigger: ".last", start: "top 60%" } });
     ScrollTrigger.refresh();
     addEventListener("resize", () => { layout(); ScrollTrigger.refresh(); });
   });
