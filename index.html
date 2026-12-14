@@ -4,111 +4,139 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Rishabh Tole</title>
-  <meta name="claude:search" content="A personal portfolio site told as a scroll-driven drive: a photoreal red sports car cruises a mountain pass, pulls over, and comes apart piece by piece as each part explains one side of a project. It ends in a black-and-white engineering drawing before the car drives off. Like an interactive car configurator or an exploded-view product page.">
-  <meta name="description" content="Rishabh Tole: AI and robotics at Penn. Every project is a car, and every car comes apart.">
+  <meta name="claude:search" content="A black-and-white personal portfolio. Porsches are drawn in fine white lines traced from photos, and scrolling zooms into parts of each car while a circular lens reveals the photo underneath. Each car is one project, with each part of the car telling one side of it. Like a minimal automotive editorial or a line-art product page.">
+  <meta name="description" content="Rishabh Tole. AI and robotics at Penn.">
+  <meta name="theme-color" content="#000">
   <link rel="icon" href="favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400&display=swap">
   <link rel="stylesheet" href="vendor/lenis/lenis.css">
-  <link rel="stylesheet" href="css/drive.css">
-  <link rel="preload" href="assets/cars/911-turbo-s.glb" as="fetch" crossorigin>
-  <script>
-    // Valet mode (plain, fast version) is decided before first paint.
-    (function () {
-      var v = null;
-      try { v = localStorage.getItem("valet"); } catch (e) {}
-      var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (v === "on" || (v === null && reduced)) document.documentElement.classList.add("valet");
-    })();
-  </script>
-  <script type="importmap">
-    { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
-  </script>
+  <link rel="stylesheet" href="css/site.css">
 </head>
 <body>
-  <a class="skip" href="#content">Skip to content</a>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-body" viewBox="0 0 24 24"><path d="M2.5 15.5h19v-2.2c0-.7-.5-1.3-1.2-1.5l-4.1-1-3.1-2.9a2 2 0 0 0-1.4-.6H8.3c-.6 0-1.2.3-1.6.8L4.9 10.5l-1.3.5c-.7.3-1.1.9-1.1 1.6z"/><circle cx="7" cy="15.5" r="1.9"/><circle cx="17" cy="15.5" r="1.9"/></symbol>
+      <symbol id="i-engine" viewBox="0 0 24 24"><rect x="7" y="3.5" width="10" height="7" rx="1.2"/><path d="M7 6.2h10M7 8h10M12 10.5v5"/><circle cx="12" cy="18" r="2.5"/></symbol>
+      <symbol id="i-chassis" viewBox="0 0 24 24"><path d="M7 3v18M17 3v18M7 6.5h10M7 12h10M7 17.5h10"/><circle cx="4" cy="6.5" r="1.5"/><circle cx="20" cy="6.5" r="1.5"/><circle cx="4" cy="17.5" r="1.5"/><circle cx="20" cy="17.5" r="1.5"/></symbol>
+      <symbol id="i-lights" viewBox="0 0 24 24"><path d="M10 6.5a5.5 5.5 0 0 0 0 11z"/><path d="M13.5 7.5l7-1.5M13.5 12h7M13.5 16.5l7 1.5"/></symbol>
+      <symbol id="i-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2"/><path d="M12 9.8V3.5M14.1 11.3l6-2M13.3 13.8l3.7 5.1M10.7 13.8L7 18.9M9.9 11.3l-6-2"/></symbol>
+      <symbol id="i-plate" viewBox="0 0 24 24"><rect x="2.5" y="7.5" width="19" height="9" rx="1.6"/><path d="M6.5 12h3.5M12.5 12h5"/></symbol>
+      <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></symbol>
+      <symbol id="i-git" viewBox="0 0 24 24"><circle cx="6" cy="5.5" r="2"/><circle cx="6" cy="18.5" r="2"/><circle cx="18" cy="8.5" r="2"/><path d="M6 7.5v9M18 10.5c0 4-6 3-10.6 6.6"/></symbol>
+      <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 15.5h6"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></symbol>
+    </defs>
+  </svg>
 
-  <canvas id="scene" aria-hidden="true"></canvas>
-
-  <!-- Labels that ride along with the car parts -->
-  <div id="tags" aria-hidden="true">
-    <svg class="leaders"></svg>
-  </div>
-
-  <!-- CAD drawing annotations, shown during the SOLIDWORKS transition -->
-  <div id="drawing" aria-hidden="true">
-    <svg class="dims"></svg>
-    <table class="drawing-block">
-      <tr><th>Part</th><td>911 Turbo S (992)</td></tr>
-      <tr><th>View</th><td>Side elevation</td></tr>
-      <tr><th>Drawn by</th><td>An agent, not a person</td></tr>
-    </table>
-  </div>
-
-  <div id="loader" role="status">
-    <p class="loader-name">Rishabh Tole</p>
-    <div class="loader-bar"><span></span></div>
-    <p class="loader-note">Warming up the engine</p>
-  </div>
-
-  <header class="topbar">
-    <a class="brand" href="#top">Rishabh Tole</a>
-    <button class="valet-toggle" type="button" aria-pressed="false">
-      <span class="when-drive">Valet mode</span>
-      <span class="when-valet">Take the drive</span>
-    </button>
+  <header class="bar">
+    <a class="mark" href="#top" aria-label="Back to top">Rishabh Tole</a>
+    <nav class="links" aria-label="Contact">
+      <a href="mailto:rishabhtole@gmail.com" aria-label="Email"><svg><use href="#i-mail"/></svg></a>
+      <a href="https://github.com/rishabh-tole" aria-label="GitHub"><svg><use href="#i-git"/></svg></a>
+      <a href="Rishabh_Resume.pdf" aria-label="Resume"><svg><use href="#i-doc"/></svg></a>
+    </nav>
   </header>
 
-  <main id="content">
-    <!-- The scroll track. Copy is pinned over the scene and faded in by the timeline. -->
-    <div id="story">
-      <section class="copy hero-copy" id="top" aria-labelledby="hero-h">
-        <h1 id="hero-h">Rishabh Tole</h1>
-        <p>I build AI that has to work in the physical world: drones, hands, CAD, storm drains. Studying artificial intelligence at Penn, class of 2028.</p>
-        <p class="hint" aria-hidden="true">Scroll to pull over</p>
-      </section>
+  <div class="under" aria-hidden="true"><span>RT</span></div>
 
-      <section class="copy panel" id="solidworks" aria-labelledby="sw-h">
-        <p class="stop">First stop</p>
-        <h2 id="sw-h">Generative drawings</h2>
-        <p class="meta">AI Research Intern at SOLIDWORKS, Dassault Systèmes. Waltham, MA, May to Aug 2026.</p>
-        <ol class="spec">
-          <li data-step="1"><b>Body: the story</b> Engineers spend hours turning 3D models into 2D manufacturing drawings. I built a system that drafts them on its own.</li>
-          <li data-step="2"><b>Engine: the core tech</b> An agentic reasoning loop over the SOLIDWORKS API that reads a part's B-Rep geometry and decides which views, sections and dimensions it needs.</li>
-          <li data-step="3"><b>Chassis: how it's built</b> A heavyweight section-view teacher (ray tracing, tessellation, B-Rep intersections, coverage scoring), distilled into a PyTorch graph transformer trained on ABC and MFTRCAD.</li>
-          <li data-step="4"><b>Lights: the results</b> 93% top-5 accuracy. 75% fewer views than the legacy algorithm. Inference down from 30–50 s to 300 ms, or 150 ms quantized, at 94% of the teacher's accuracy.</li>
-          <li data-step="5"><b>Wheels: where it met the road</b> Ships in the SOLIDWORKS FD04 release, with an automatic datum-selection algorithm alongside it. I'm the sole inventor on the filed patent.</li>
-          <li data-step="6"><b>Plate: name and links</b> Company IP, so there's no public code.</li>
-          <li data-step="7" class="spec-drawing"><b>The drawing</b> Every line on this sheet came from the car's geometry, not a hand. That's the job my system does for any part.</li>
+  <main id="page">
+    <section class="hero" id="top">
+      <h1 class="name"><span>Rishabh</span> <span>Tole</span></h1>
+      <p class="lede">AI that works in the physical world. Penn, class of 2028.</p>
+      <div class="car" id="hero-car" data-src="assets/cars/911-front">
+        <img class="photo" alt="">
+      </div>
+      <div class="cue" aria-hidden="true"><i></i></div>
+    </section>
+
+    <section class="work" id="solidworks" aria-labelledby="sw-title">
+      <div class="pin">
+        <div class="car" id="sw-car" data-src="assets/cars/911-rear">
+          <img class="photo" alt="">
+        </div>
+        <div class="shade" aria-hidden="true"></div>
+        <svg class="leader" aria-hidden="true"><path/><circle class="dot" r="3"/><circle class="ring" r="10"/></svg>
+
+        <div class="head">
+          <p class="num">01</p>
+          <h2 id="sw-title">Generative drawings</h2>
+          <p class="meta">SOLIDWORKS, Dassault Systèmes<br>AI Research Intern, summer 2026</p>
+        </div>
+
+        <ol class="steps">
+          <li data-x="600" data-y="300" data-s="1.7">
+            <svg class="icon"><use href="#i-body"/></svg>
+            <p class="part">Body</p>
+            <h3>The story</h3>
+            <p>Engineers spend hours turning 3D models into 2D manufacturing drawings. I built a system that drafts them on its own.</p>
+          </li>
+          <li data-x="985" data-y="222" data-s="2.3">
+            <svg class="icon"><use href="#i-engine"/></svg>
+            <p class="part">Engine</p>
+            <h3>The core tech</h3>
+            <p>An agentic reasoning loop over the SOLIDWORKS API reads a part's B-Rep geometry and decides which views, sections and dimensions it needs.</p>
+          </li>
+          <li data-x="1120" data-y="548" data-s="2.2">
+            <svg class="icon"><use href="#i-chassis"/></svg>
+            <p class="part">Chassis</p>
+            <h3>How it's built</h3>
+            <p>A heavyweight section-view teacher (ray tracing, tessellation, B-Rep intersections, coverage scoring), distilled into a PyTorch graph transformer trained on ABC and MFTRCAD.</p>
+          </li>
+          <li data-x="990" data-y="332" data-s="2.4">
+            <svg class="icon"><use href="#i-lights"/></svg>
+            <p class="part">Lights</p>
+            <h3>The results</h3>
+            <p>93% top-5 accuracy. 75% fewer views than the legacy algorithm. Inference down from 30–50 s to 300 ms, or 150 ms quantized, at 94% of the teacher's accuracy.</p>
+          </li>
+          <li data-x="505" data-y="505" data-s="1.9">
+            <svg class="icon"><use href="#i-wheel"/></svg>
+            <p class="part">Wheels</p>
+            <h3>Where it met the road</h3>
+            <p>Ships in the SOLIDWORKS FD04 release, with an automatic datum-selection algorithm alongside it. Sole inventor on the filed patent.</p>
+          </li>
+          <li data-x="1132" data-y="440" data-s="2.6">
+            <svg class="icon"><use href="#i-plate"/></svg>
+            <p class="part">Plate</p>
+            <h3>Registration</h3>
+            <p>Company IP, so the code stays private. Happy to talk through it.</p>
+          </li>
         </ol>
-      </section>
 
-      <section class="copy next-copy" aria-labelledby="next-h">
-        <h2 id="next-h">Next stop: GRASP Lab</h2>
-        <p>The road keeps going. Event-camera hand tracking, lensless drones, Pingin and SedLev are being built into the drive now.</p>
-        <p><a href="old-index.html">See every project on the previous site</a></p>
-      </section>
-    </div>
+        <div class="rail" aria-hidden="true"></div>
+      </div>
+    </section>
 
-    <section class="keys" aria-labelledby="keys-h">
-      <h2 id="keys-h">Take it for a drive</h2>
-      <p>Working on robots, perception or agents that have to work in the real world? I'd like to hear about it.</p>
+    <section class="work next" id="grasp" aria-labelledby="grasp-title">
+      <div class="pin">
+        <div class="car" id="grasp-car" data-src="assets/cars/918-side">
+          <img class="photo" alt="">
+        </div>
+        <div class="head">
+          <p class="num">02</p>
+          <h2 id="grasp-title">GRASP Lab</h2>
+          <p class="meta">University of Pennsylvania<br>Next on the road</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="contact" aria-labelledby="contact-title">
+      <h2 id="contact-title">Let's build something<br>that has to work.</h2>
       <ul>
-        <li><a href="mailto:rishabhtole@gmail.com">Email me</a></li>
-        <li><a href="https://github.com/rishabh-tole">GitHub</a></li>
-        <li><a href="Rishabh_Resume.pdf">Resume (PDF)</a></li>
+        <li><a href="mailto:rishabhtole@gmail.com"><svg><use href="#i-mail"/></svg><span>Email</span><em>rishabhtole@gmail.com</em><svg class="go"><use href="#i-arrow"/></svg></a></li>
+        <li><a href="https://github.com/rishabh-tole"><svg><use href="#i-git"/></svg><span>GitHub</span><em>rishabh-tole</em><svg class="go"><use href="#i-arrow"/></svg></a></li>
+        <li><a href="Rishabh_Resume.pdf"><svg><use href="#i-doc"/></svg><span>Resume</span><em>PDF</em><svg class="go"><use href="#i-arrow"/></svg></a></li>
       </ul>
+      <footer class="credits">
+        <p>Photos traced from <a href="https://commons.wikimedia.org/wiki/File:2025_Porsche_992_Turbo_S_coupes_IAA_2025_DSC_1835.jpg">911 Turbo S</a> and <a href="https://commons.wikimedia.org/wiki/File:2025_Porsche_992_Turbo_S_coupes_IAA_2025_DSC_1840.jpg">rear view</a> by Alexander-93 (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), and <a href="https://commons.wikimedia.org/wiki/File:918_side_(14374138534).jpg">918 Spyder</a> by Ben (<a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>). The line drawings are shared under the same licenses. Not affiliated with Porsche.</p>
+      </footer>
     </section>
   </main>
-
-  <footer class="credits">
-    <p>3D model: <a href="https://sketchfab.com/3d-models/porsche-911-turbo-s-992-b364d1710bc24c76ac0c613fbbaea8f0">"Porsche 911 Turbo S 992"</a> by <a href="https://sketchfab.com/Streetsraker">S.K.</a>, licensed under <a href="http://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, with materials, an engine and a chassis added. Mountain pass: <a href="https://polyhaven.com/a/orbita">Orbita</a> from Poly Haven, CC0. Not affiliated with Porsche.</p>
-  </footer>
 
   <script src="vendor/lenis/lenis.min.js"></script>
   <script src="vendor/gsap/gsap.min.js"></script>
   <script src="vendor/gsap/ScrollTrigger.min.js"></script>
-  <script type="module" src="js/drive/main.js"></script>
+  <script src="js/site.js"></script>
 </body>
 </html>
