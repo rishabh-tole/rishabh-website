@@ -6,6 +6,7 @@
   --pad: clamp(20px, 3vw, 44px);
   --sans: "Geist", "Helvetica Neue", Arial, sans-serif;
   --mono: "Geist Mono", ui-monospace, Menlo, monospace;
+  --wide: "Michroma", "Geist", sans-serif;
   --ease: cubic-bezier(.22, 1, .36, 1);
   color-scheme: dark;
 }
@@ -33,7 +34,7 @@ svg use, .icon, .links svg, .contact svg { fill: none; stroke: currentColor; str
   mix-blend-mode: difference; pointer-events: none;
 }
 .bar > * { pointer-events: auto; }
-.mark { font-weight: 500; font-size: 15px; letter-spacing: -.01em; }
+.mark { font: 400 12px var(--wide); letter-spacing: .02em; }
 .links { display: flex; gap: 10px; }
 .links a {
   display: grid; place-items: center; width: 40px; height: 40px;
@@ -77,9 +78,9 @@ a:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
 /* ---------- Hero ---------- */
 .hero { position: relative; height: 100svh; min-height: 620px; overflow: hidden; }
 .name {
-  position: absolute; left: 0; right: 0; top: 17svh; z-index: 2;
-  text-align: center; font-weight: 300; line-height: .92; letter-spacing: -.045em;
-  font-size: clamp(56px, 10.5vw, 172px); pointer-events: none;
+  position: absolute; left: 0; right: 0; top: 18svh; z-index: 2;
+  text-align: center; font: 400 clamp(34px, 6.6vw, 112px)/1 var(--wide);
+  letter-spacing: -.02em; pointer-events: none;
 }
 .name span { display: inline-block; }
 .lede {
@@ -97,8 +98,7 @@ a:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
 @keyframes cue { to { top: 100%; } }
 
 /* ---------- Project scenes ---------- */
-.work { position: relative; height: 760vh; }
-.work.next { height: 230vh; }
+.work { position: relative; height: calc((var(--parts, 6) + 2) * 85vh + 100vh); }
 .pin { position: sticky; top: 0; height: 100svh; overflow: hidden; }
 
 .head { position: absolute; left: var(--pad); top: calc(var(--pad) + 76px); z-index: 4; max-width: 520px; }
@@ -140,7 +140,11 @@ a:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
 .rail button.on i { width: 36px; background: var(--ink); }
 .rail button.on { color: var(--ink); }
 
-.next .head { top: auto; bottom: calc(var(--pad) + 8px); }
+
+/* ---------- The last word ---------- */
+.last { height: 100svh; display: grid; place-items: center; position: relative; }
+.last h2 { font: 400 clamp(30px, 5.4vw, 92px)/1 var(--wide); letter-spacing: -.02em; text-align: center; }
+.last .credits { position: absolute; left: var(--pad); right: var(--pad); bottom: var(--pad); margin: 0; }
 
 /* ---------- Contact ---------- */
 .contact { position: relative; padding: 22svh var(--pad) var(--pad); }
@@ -157,7 +161,7 @@ a:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
 .contact .go { transition: transform .6s var(--ease); }
 .contact li a:hover { padding-left: 18px; }
 .contact li a:hover .go { transform: rotate(45deg); }
-.credits { margin-top: 18svh; color: var(--dim); font-size: 12px; line-height: 1.6; max-width: 720px; }
+.credits { color: var(--dim); font-size: 12px; line-height: 1.6; max-width: 760px; }
 .credits a { text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 3px; }
 
 /* ---------- Small screens ---------- */
@@ -168,7 +172,7 @@ a:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
   .steps li > p:last-child { font-size: 14px; }
   .steps .icon { width: 40px; height: 40px; padding: 9px; margin-bottom: 14px; }
   .rail { display: none; }
-  .name { top: 15svh; font-size: 23vw; line-height: .86; }
+  .name { top: 16svh; font-size: 13.4vw; line-height: 1.12; }
   .name span { display: block; }
   .lede { padding: 0 var(--pad); font-size: 14px; }
   .shade { background: linear-gradient(0deg, #000 0, rgba(0,0,0,.92) 34%, transparent 52%), linear-gradient(180deg, #000 0, rgba(0,0,0,.9) 24%, transparent 36%); }

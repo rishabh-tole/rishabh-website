@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Rishabh Tole</title>
-  <meta name="claude:search" content="A black-and-white personal portfolio. Porsches are drawn in fine white lines traced from photos, and scrolling zooms into parts of each car while a circular lens reveals the photo underneath. Each car is one project, with each part of the car telling one side of it. Like a minimal automotive editorial or a line-art product page.">
+  <meta name="claude:search" content="A black-and-white personal portfolio. Porsches are drawn in fine white lines traced from photos, and scrolling zooms into parts of each car while a circular lens reveals the photo underneath. Each car is one project, with each part of the car telling one side of it, and the wheels turn as you scroll. Like a minimal automotive editorial or a line-art product page.">
   <meta name="description" content="Rishabh Tole. AI and robotics at Penn.">
   <meta name="theme-color" content="#000">
   <link rel="icon" href="favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400&family=Michroma&display=swap">
   <link rel="stylesheet" href="vendor/lenis/lenis.css">
   <link rel="stylesheet" href="css/site.css">
 </head>
@@ -26,6 +26,8 @@
       <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></symbol>
       <symbol id="i-git" viewBox="0 0 24 24"><circle cx="6" cy="5.5" r="2"/><circle cx="6" cy="18.5" r="2"/><circle cx="18" cy="8.5" r="2"/><path d="M6 7.5v9M18 10.5c0 4-6 3-10.6 6.6"/></symbol>
       <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 15.5h6"/></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+      <symbol id="i-aero" viewBox="0 0 24 24"><path d="M3 9.5h18l-2 2.5H5z"/><path d="M8 12v5M16 12v5M5 17h14"/></symbol>
       <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></symbol>
     </defs>
   </svg>
@@ -44,27 +46,25 @@
   <main id="page">
     <section class="hero" id="top">
       <h1 class="name"><span>Rishabh</span> <span>Tole</span></h1>
-      <p class="lede">AI that works in the physical world. Penn, class of 2028.</p>
-      <div class="car" id="hero-car" data-src="assets/cars/911-front">
+      <p class="lede">Computer vision and robotics. Penn, class of 2029.</p>
+      <div class="car" id="hero-car" data-src="assets/cars/911-front" data-wheels='[[720,452,84,110,-4],[154,350,56,92,-3]]' data-dir="1">
         <img class="photo" alt="">
       </div>
       <div class="cue" aria-hidden="true"><i></i></div>
     </section>
 
-    <section class="work" id="solidworks" aria-labelledby="sw-title">
+    <section class="work" id="solidworks" aria-labelledby="solidworks-title">
       <div class="pin">
-        <div class="car" id="sw-car" data-src="assets/cars/911-rear">
+        <div class="car" data-src="assets/cars/911-rear" data-wheels='[[490, 499, 63, 128, 2], [94, 378, 36, 94, -2]]' data-dir="-1">
           <img class="photo" alt="">
         </div>
         <div class="shade" aria-hidden="true"></div>
         <svg class="leader" aria-hidden="true"><path/><circle class="dot" r="3"/><circle class="ring" r="10"/></svg>
-
         <div class="head">
           <p class="num">01</p>
-          <h2 id="sw-title">Generative drawings</h2>
+          <h2 id="solidworks-title">Generative drawings</h2>
           <p class="meta">SOLIDWORKS, Dassault Systèmes<br>AI Research Intern, summer 2026</p>
         </div>
-
         <ol class="steps">
           <li data-x="600" data-y="300" data-s="1.7">
             <svg class="icon"><use href="#i-body"/></svg>
@@ -78,7 +78,7 @@
             <h3>The core tech</h3>
             <p>An agentic reasoning loop over the SOLIDWORKS API reads a part's B-Rep geometry and decides which views, sections and dimensions it needs.</p>
           </li>
-          <li data-x="1120" data-y="548" data-s="2.2">
+          <li data-x="300" data-y="468" data-s="2.0">
             <svg class="icon"><use href="#i-chassis"/></svg>
             <p class="part">Chassis</p>
             <h3>How it's built</h3>
@@ -90,7 +90,7 @@
             <h3>The results</h3>
             <p>93% top-5 accuracy. 75% fewer views than the legacy algorithm. Inference down from 30–50 s to 300 ms, or 150 ms quantized, at 94% of the teacher's accuracy.</p>
           </li>
-          <li data-x="505" data-y="505" data-s="1.9">
+          <li data-x="495" data-y="500" data-s="1.9">
             <svg class="icon"><use href="#i-wheel"/></svg>
             <p class="part">Wheels</p>
             <h3>Where it met the road</h3>
@@ -103,21 +103,224 @@
             <p>Company IP, so the code stays private. Happy to talk through it.</p>
           </li>
         </ol>
-
         <div class="rail" aria-hidden="true"></div>
       </div>
     </section>
-
-    <section class="work next" id="grasp" aria-labelledby="grasp-title">
+    <section class="work" id="grasp" aria-labelledby="grasp-title">
       <div class="pin">
-        <div class="car" id="grasp-car" data-src="assets/cars/918-side">
+        <div class="car" data-src="assets/cars/918-side" data-wheels='[[284, 302, 86, 88, 0], [1150, 302, 88, 90, 0]]' data-dir="-1">
           <img class="photo" alt="">
         </div>
+        <div class="shade" aria-hidden="true"></div>
+        <svg class="leader" aria-hidden="true"><path/><circle class="dot" r="3"/><circle class="ring" r="10"/></svg>
         <div class="head">
           <p class="num">02</p>
-          <h2 id="grasp-title">GRASP Lab</h2>
-          <p class="meta">University of Pennsylvania<br>Next on the road</p>
+          <h2 id="grasp-title">Seeing fast hands</h2>
+          <p class="meta">GRASP Lab, University of Pennsylvania<br>Perception Group, Prof. Kostas Daniilidis, 2026–</p>
         </div>
+        <ol class="steps">
+          <li data-x="650" data-y="232" data-s="1.6">
+            <svg class="icon"><use href="#i-body"/></svg>
+            <p class="part">Body</p>
+            <h3>The problem</h3>
+            <p>When a hand grabs an object fast, fingers and object hide each other and ordinary cameras blur. Frame-based trackers lose the hand exactly when it matters.</p>
+          </li>
+          <li data-x="128" data-y="214" data-s="2.6">
+            <svg class="icon"><use href="#i-eye"/></svg>
+            <p class="part">Lights</p>
+            <h3>The sensor</h3>
+            <p>Event cameras report per-pixel brightness changes at microsecond resolution, with no motion blur. I estimate hand and object pose from a single event stream.</p>
+          </li>
+          <li data-x="700" data-y="336" data-s="2.0">
+            <svg class="icon"><use href="#i-chassis"/></svg>
+            <p class="part">Chassis</p>
+            <h3>The rig</h3>
+            <p>A 4-camera capture rig, calibrated stereo plus an event camera, built to produce ground-truth labels for fast manipulation.</p>
+          </li>
+          <li data-x="1010" data-y="150" data-s="2.2">
+            <svg class="icon"><use href="#i-engine"/></svg>
+            <p class="part">Engine</p>
+            <h3>The models</h3>
+            <p>RVT-style event models that track hand and object position and pose during fast, contact-rich motion.</p>
+          </li>
+          <li data-x="284" data-y="302" data-s="2.2">
+            <svg class="icon"><use href="#i-wheel"/></svg>
+            <p class="part">Wheels</p>
+            <h3>Through occlusion</h3>
+            <p>Pose estimates stay stable across occluded frames, when the object covers the fingers or the fingers cover the object.</p>
+          </li>
+          <li data-x="430" data-y="228" data-s="2.8">
+            <svg class="icon"><use href="#i-plate"/></svg>
+            <p class="part">Badge</p>
+            <h3>Where it's going</h3>
+            <p>Manuscript in progress, targeting NeurIPS.</p>
+          </li>
+        </ol>
+        <div class="rail" aria-hidden="true"></div>
+      </div>
+    </section>
+    <section class="work" id="wpi" aria-labelledby="wpi-title">
+      <div class="pin">
+        <div class="car" data-src="assets/cars/carreragt" data-wheels='[[562, 416, 63, 112, 3], [103, 326, 44, 92, 0]]' data-dir="1">
+          <img class="photo" alt="">
+        </div>
+        <div class="shade" aria-hidden="true"></div>
+        <svg class="leader" aria-hidden="true"><path/><circle class="dot" r="3"/><circle class="ring" r="10"/></svg>
+        <div class="head">
+          <p class="num">03</p>
+          <h2 id="wpi-title">Flying without a lens</h2>
+          <p class="meta">PeAR Lab, Worcester Polytechnic Institute<br>Robotics Perception Researcher, 2025</p>
+        </div>
+        <ol class="steps">
+          <li data-x="400" data-y="320" data-s="1.7">
+            <svg class="icon"><use href="#i-body"/></svg>
+            <p class="part">Body</p>
+            <h3>The idea</h3>
+            <p>A quadrotor that sees depth through a multi-pinhole mask instead of a lens, and uses it to dodge obstacles on its own.</p>
+          </li>
+          <li data-x="783" data-y="304" data-s="2.4">
+            <svg class="icon"><use href="#i-eye"/></svg>
+            <p class="part">Lights</p>
+            <h3>The camera</h3>
+            <p>Lensless, multi-pinhole imaging: no glass, a fraction of the weight, and depth recovered computationally.</p>
+          </li>
+          <li data-x="232" data-y="262" data-s="2.3">
+            <svg class="icon"><use href="#i-engine"/></svg>
+            <p class="part">Engine</p>
+            <h3>The models</h3>
+            <p>UNet CNNs, Vision Transformers and diffusion models with physics-inspired priors, trained on 15k images I collected. 30% less error.</p>
+          </li>
+          <li data-x="935" data-y="476" data-s="2.2">
+            <svg class="icon"><use href="#i-chassis"/></svg>
+            <p class="part">Chassis</p>
+            <h3>The hardware</h3>
+            <p>Three hardware revisions of the sensor, and an onboard autonomy pipeline from perception to control.</p>
+          </li>
+          <li data-x="560" data-y="420" data-s="2.1">
+            <svg class="icon"><use href="#i-wheel"/></svg>
+            <p class="part">Wheels</p>
+            <h3>On board</h3>
+            <p>TensorRT on a Jetson Nano took inference from 8 to 30 FPS, fast enough to fly on.</p>
+          </li>
+          <li data-x="1070" data-y="432" data-s="2.6">
+            <svg class="icon"><use href="#i-plate"/></svg>
+            <p class="part">Plate</p>
+            <h3>The paper</h3>
+            <p>Equal-contribution paper submitted to IEEE RA-L.</p>
+          </li>
+        </ol>
+        <div class="rail" aria-hidden="true"></div>
+      </div>
+    </section>
+    <section class="work" id="aerial" aria-labelledby="aerial-title">
+      <div class="pin">
+        <div class="car" data-src="assets/cars/gt3rs" data-wheels='[[481, 489, 49, 114, 0], [84, 402, 30, 87, 0]]' data-dir="1">
+          <img class="photo" alt="">
+        </div>
+        <div class="shade" aria-hidden="true"></div>
+        <svg class="leader" aria-hidden="true"><path/><circle class="dot" r="3"/><circle class="ring" r="10"/></svg>
+        <div class="head">
+          <p class="num">04</p>
+          <h2 id="aerial-title">Four drones, one plan</h2>
+          <p class="meta">Penn Aerial Robotics<br>Autonomy Software Engineer, 2025–2026</p>
+        </div>
+        <ol class="steps">
+          <li data-x="880" data-y="300" data-s="2.0">
+            <svg class="icon"><use href="#i-aero"/></svg>
+            <p class="part">Aero</p>
+            <h3>The mission</h3>
+            <p>Planning for a fleet of four quadrotors in the International Aerial Robotics Competition.</p>
+          </li>
+          <li data-x="1075" data-y="550" data-s="2.2">
+            <svg class="icon"><use href="#i-chassis"/></svg>
+            <p class="part">Chassis</p>
+            <h3>The planner</h3>
+            <p>A* path planning and ROS/PX4 mission logic, coordinating the fleet.</p>
+          </li>
+          <li data-x="481" data-y="489" data-s="2.0">
+            <svg class="icon"><use href="#i-wheel"/></svg>
+            <p class="part">Wheels</p>
+            <h3>Proven in flight</h3>
+            <p>Validated across 120+ simulations and 20+ flight tests.</p>
+          </li>
+        </ol>
+        <div class="rail" aria-hidden="true"></div>
+      </div>
+    </section>
+    <section class="work" id="pingin" aria-labelledby="pingin-title">
+      <div class="pin">
+        <div class="car" data-src="assets/cars/taycan" data-wheels='[[837, 538, 65, 130, 4], [1272, 375, 32, 90, 4]]' data-dir="-1">
+          <img class="photo" alt="">
+        </div>
+        <div class="shade" aria-hidden="true"></div>
+        <svg class="leader" aria-hidden="true"><path/><circle class="dot" r="3"/><circle class="ring" r="10"/></svg>
+        <div class="head">
+          <p class="num">05</p>
+          <h2 id="pingin-title">AI admissions</h2>
+          <p class="meta">Pingin<br>Founding AI Engineer, 2025–2026</p>
+        </div>
+        <ol class="steps">
+          <li data-x="1060" data-y="240" data-s="1.7">
+            <svg class="icon"><use href="#i-body"/></svg>
+            <p class="part">Body</p>
+            <h3>The product</h3>
+            <p>An agentic advising platform that guides students through college admissions.</p>
+          </li>
+          <li data-x="300" data-y="300" data-s="1.9">
+            <svg class="icon"><use href="#i-engine"/></svg>
+            <p class="part">Engine</p>
+            <h3>The stack</h3>
+            <p>Python, FastAPI, RAG pipelines and multi-agent orchestration, serving 10k+ retrievals a day.</p>
+          </li>
+          <li data-x="612" data-y="398" data-s="2.4">
+            <svg class="icon"><use href="#i-lights"/></svg>
+            <p class="part">Lights</p>
+            <h3>The results</h3>
+            <p>Evaluation loops for recommendation quality. $50K in seed funding and 1,000+ active users.</p>
+          </li>
+        </ol>
+        <div class="rail" aria-hidden="true"></div>
+      </div>
+    </section>
+    <section class="work" id="sedlev" aria-labelledby="sedlev-title">
+      <div class="pin">
+        <div class="car" data-src="assets/cars/dakar" data-wheels='[[928, 571, 66, 136, 6], [1296, 378, 30, 100, 4]]' data-dir="-1">
+          <img class="photo" alt="">
+        </div>
+        <div class="shade" aria-hidden="true"></div>
+        <svg class="leader" aria-hidden="true"><path/><circle class="dot" r="3"/><circle class="ring" r="10"/></svg>
+        <div class="head">
+          <p class="num">06</p>
+          <h2 id="sedlev-title">Watching storm drains</h2>
+          <p class="meta">SedLev<br>Embedded sensing, 2023–2025</p>
+        </div>
+        <ol class="steps">
+          <li data-x="450" data-y="370" data-s="1.8">
+            <svg class="icon"><use href="#i-body"/></svg>
+            <p class="part">Body</p>
+            <h3>The device</h3>
+            <p>A sediment monitor that sits in a storm drain, with a bill of materials of about $50.</p>
+          </li>
+          <li data-x="714" data-y="388" data-s="2.4">
+            <svg class="icon"><use href="#i-eye"/></svg>
+            <p class="part">Lights</p>
+            <h3>The sensing</h3>
+            <p>Embedded sensing and Python on the device, reporting how full each drain is.</p>
+          </li>
+          <li data-x="926" data-y="571" data-s="2.0">
+            <svg class="icon"><use href="#i-wheel"/></svg>
+            <p class="part">Wheels</p>
+            <h3>In the field</h3>
+            <p>Field-validated in real drains, through rain and road grit.</p>
+          </li>
+          <li data-x="225" data-y="537" data-s="2.6">
+            <svg class="icon"><use href="#i-plate"/></svg>
+            <p class="part">Plate</p>
+            <h3>The towns</h3>
+            <p>Presented to 20+ towns, with 5+ letters of intent to buy or pilot.</p>
+          </li>
+        </ol>
+        <div class="rail" aria-hidden="true"></div>
       </div>
     </section>
 
@@ -128,8 +331,12 @@
         <li><a href="https://github.com/rishabh-tole"><svg><use href="#i-git"/></svg><span>GitHub</span><em>rishabh-tole</em><svg class="go"><use href="#i-arrow"/></svg></a></li>
         <li><a href="Rishabh_Resume.pdf"><svg><use href="#i-doc"/></svg><span>Resume</span><em>PDF</em><svg class="go"><use href="#i-arrow"/></svg></a></li>
       </ul>
+    </section>
+
+    <section class="last" aria-label="Now">
+      <h2>Building sobl.</h2>
       <footer class="credits">
-        <p>Photos traced from <a href="https://commons.wikimedia.org/wiki/File:2025_Porsche_992_Turbo_S_coupes_IAA_2025_DSC_1835.jpg">911 Turbo S</a> and <a href="https://commons.wikimedia.org/wiki/File:2025_Porsche_992_Turbo_S_coupes_IAA_2025_DSC_1840.jpg">rear view</a> by Alexander-93 (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), and <a href="https://commons.wikimedia.org/wiki/File:918_side_(14374138534).jpg">918 Spyder</a> by Ben (<a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>). The line drawings are shared under the same licenses. Not affiliated with Porsche.</p>
+        <p>Drawings traced from Wikimedia Commons photos: <a href="https://commons.wikimedia.org/wiki/File:2025_Porsche_992_Turbo_S_coupes_IAA_2025_DSC_1835.jpg">911 Turbo S</a> and <a href="https://commons.wikimedia.org/wiki/File:2025_Porsche_992_Turbo_S_coupes_IAA_2025_DSC_1840.jpg">its rear</a> by Alexander-93, <a href="https://commons.wikimedia.org/wiki/File:918_side_(14374138534).jpg">918 Spyder</a> by Ben (CC BY-SA 2.0), <a href="https://commons.wikimedia.org/wiki/File:Porsche_Carrera_GT_(47171).jpg">Carrera GT</a> and <a href="https://commons.wikimedia.org/wiki/File:2020_Porsche_Taycan_Turbo_S_(21742).jpg">Taycan</a> by Calreyn88, <a href="https://commons.wikimedia.org/wiki/File:2023_Porsche_992_GT3_RS_SCD_24.jpg">GT3 RS</a> by MrWalkr, all <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> unless noted, and <a href="https://commons.wikimedia.org/wiki/File:2023_Porsche_911_Dakar_3.jpg">911 Dakar</a> by Calreyn88 (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). The drawings share their photos' licenses; number plates were blanked. Not affiliated with Porsche.</p>
       </footer>
     </section>
   </main>

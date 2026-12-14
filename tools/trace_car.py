@@ -10,7 +10,10 @@ Adapted from sobl's tools/trace.py. The car is cut from its background with a ma
 Writes assets/cars/<name>.svg (one <path> per line, longest first, for draw-on animation)
 and assets/cars/<name>.webp (the car in grayscale on black, for the lens).
 
-  python tools/trace_car.py photo.jpg mask.png name     (needs Pillow and NumPy)
+  python tools/trace_car.py photo.jpg mask.png name [x0,y0,x1,y1 ...]   (needs Pillow and NumPy)
+
+Optional boxes, in drawing units (the SVG's 1400-wide space), are painted flat before
+tracing: use them to blank out number plates.
 """
 
 import math, sys
@@ -207,7 +210,17 @@ def ribs(L):
 
 
 
-def main(photo_path, mask_path, name):
+def blank(img, boxes, k):
+    """Paint each box (drawing units, scaled by k) with the median grey of its rim."""
+    a = np.asarray(img).copy()
+    for x0, y0, x1, y1 in boxes:
+        x0, y0, x1, y1 = (round(v * k) for v in (x0, y0, x1, y1))
+        rim = np.concatenate([a[y0, x0:x1], a[y1 - 1, x0:x1], a[y0:y1, x0], a[y0:y1, x1 - 1]])
+        a[y0:y1, x0:x1] = np.median(rim, axis=0)
+    return Image.fromarray(a)
+
+
+def main(photo_path, mask_path, name, *boxes):
     out = Path(__file__).resolve().parent.parent / "assets" / "cars"
     photo = Image.open(photo_path).convert("RGB")
     mask = Image.open(mask_path).convert("L").resize(photo.size)
@@ -217,6 +230,9 @@ def main(photo_path, mask_path, name):
     photo, mask = photo.crop(box), mask.crop(box)
     scale = WORK_W / photo.width
     size = (WORK_W, round(photo.height * scale))
+    boxes = [tuple(float(v) for v in b.split(",")) for b in boxes]
+    if boxes:
+        photo = blank(photo, boxes, 1 / scale)
     rgb = np.asarray(photo.resize(size, Image.LANCZOS), dtype=float) / 255
     M = np.asarray(mask.resize(size, Image.LANCZOS), dtype=float) / 255
     L = rgb @ [0.2126, 0.7152, 0.0722]
@@ -272,4 +288,4 @@ def main(photo_path, mask_path, name):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:4])
+    main(*sys.argv[1:])
