@@ -1,68 +1,60 @@
-"""Trace a car photo into Sobel line art for the site.
+"""Trace a car photo into clean line art for the site.
 
-Adapted from sobl's tools/trace.py. The car is cut from its background with a mask
-(made once with rembg), then three kinds of line are traced inside it:
-  - the silhouette: the mask's outline
-  - tone borders: the photo smoothed and split into a few tones, outlined where they meet
-  - edges: Sobel gradient thinned to its crest, kept where it is strong and runs a long way
-  - ribs: the centre of thin dark streaks (panel gaps, vents, spokes)
+The car is cut from its background with a mask (made once with rembg). Then:
+  1. The photo is flattened with L0 smoothing, which wipes out soft gradients
+     (reflections, sky in the paint) and keeps hard boundaries: panel gaps,
+     glass, lights, intakes, arches.
+  2. Canny finds those boundaries; they are linked into strokes, and only long,
+     high-contrast strokes are kept.
+  3. The mask's outline becomes the silhouette.
+Nothing is traced inside the wheels: the page draws those itself so they can turn.
 
-Writes assets/cars/<name>.svg (one <path> per line, longest first, for draw-on animation)
-and assets/cars/<name>.webp (the car in grayscale on black, for the lens).
+Writes assets/cars/<name>.svg (one <path> per stroke, silhouette first, then longest
+first, for the draw-on animation) and assets/cars/<name>.webp (the car in grayscale
+on black, for the lens).
 
-  python tools/trace_car.py photo.jpg mask.png name [x0,y0,x1,y1 ...]   (needs Pillow and NumPy)
+  python tools/trace_car.py photo.jpg mask.png name [--wheels JSON] [--erase JSON] [x0,y0,x1,y1 ...]
 
-Optional boxes, in drawing units (the SVG's 1400-wide space), are painted flat before
-tracing: use them to blank out number plates.
+Needs opencv-contrib-python-headless, NumPy and Pillow. Coordinates are drawing
+units (the SVG is 1400 wide). --wheels takes the same [cx, cy, rx, ry, deg] list as
+the page's data-wheels; --erase takes [[x0, y0, x1, y1], ...] boxes whose strokes are
+dropped if they lie mostly inside one (reflections in glass, stickers); the plain
+boxes are painted flat before tracing (number plates).
 """
 
-import math, sys
-from collections import deque
+import json, math, sys
 from pathlib import Path
 
+import cv2
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image
 
-WORK_W = 1400
-TONE_BLUR, TONES, TONE_MIN = 5.0, 2, 320
-EDGE_BLUR, EDGE_HI, EDGE_MIN = 1.7, 0.925, 95
-RIB_BLUR, RIB_HI, RIB_MIN = 1.2, 0.955, 80
-LENS_W = 3200   # the lens photo is kept up to this wide
-FOLLOW = 0.5
-LOCAL, ADAPT = 22, 0.3
-
-def blur(a, sigma):
-    r = math.ceil(sigma * 3)
-    k = np.exp(-np.arange(-r, r + 1) ** 2 / (2 * sigma * sigma))
-    k /= k.sum()
-    h, w = a.shape
-    p = np.pad(a, ((0, 0), (r, r)), mode="edge")
-    a = sum(wt * p[:, i:i + w] for i, wt in enumerate(k))
-    p = np.pad(a, ((r, r), (0, 0)), mode="edge")
-    return sum(wt * p[i:i + h, :] for i, wt in enumerate(k))
-
-
-def length(pts):
-    return sum(math.dist(pts[i - 1], pts[i]) for i in range(1, len(pts)))
+OUT_W = 1400        # drawing units
+WORK_W = 2100       # pixels the photo is traced at
+L0_LAMBDA = 0.011   # flattening strength
+CANNY = (28, 70)
+MIN_LEN = 34        # drawing units; shorter strokes are dropped
+KEEP = 0.45         # drop the weakest share of strokes by edge contrast...
+KEEP_LONG = 150     # ...unless they are at least this long
+TYRE = 1.3          # the wheel ellipses are the rims; the tyre reaches about this far
+LENS_W = 3200
 
 
 def simplify(pts, eps):
     """Ramer-Douglas-Peucker."""
     if len(pts) < 3:
         return pts
-    (ax, ay), (bx, by) = pts[0], pts[-1]
-    span = math.hypot(bx - ax, by - ay) or 1
-    dmax, idx = 0, 0
-    for i in range(1, len(pts) - 1):
-        d = abs((by - ay) * pts[i][0] - (bx - ax) * pts[i][1] + bx * ay - by * ax) / span
-        if d > dmax:
-            dmax, idx = d, i
-    if dmax <= eps:
+    a, b = np.array(pts[0]), np.array(pts[-1])
+    d = b - a
+    n = math.hypot(*d) or 1
+    dist = [abs(d[0] * (p[1] - a[1]) - d[1] * (p[0] - a[0])) / n for p in pts[1:-1]]
+    i = int(np.argmax(dist)) + 1
+    if dist[i - 1] <= eps:
         return [pts[0], pts[-1]]
-    return simplify(pts[:idx + 1], eps)[:-1] + simplify(pts[idx:], eps)
+    return simplify(pts[:i + 1], eps)[:-1] + simplify(pts[i:], eps)
 
 
-def smooth(pts, closed, rounds):
+def smooth(pts, closed, rounds=2):
     """Chaikin corner cutting."""
     for _ in range(rounds):
         out = [] if closed else [pts[0]]
@@ -74,220 +66,159 @@ def smooth(pts, closed, rounds):
     return pts
 
 
-# --------------------------------------------------------------------------- tone borders
-
-# Marching squares. Corners a b c d (top-left, clockwise) set bits 1 2 4 8; sides are 0 top, 1 right, 2 bottom, 3 left.
-CASES = [[], [(3, 0)], [(0, 1)], [(3, 1)], [(1, 2)], [(3, 0), (1, 2)], [(0, 2)], [(3, 2)],
-         [(2, 3)], [(0, 2)], [(0, 1), (2, 3)], [(1, 2)], [(1, 3)], [(0, 1)], [(3, 0)], []]
-SIDE = {0: ((0, 0), (1, 0)), 1: ((1, 0), (1, 1)), 2: ((0, 1), (1, 1)), 3: ((0, 0), (0, 1))}
+def length(pts):
+    return sum(math.dist(pts[i - 1], pts[i]) for i in range(1, len(pts)))
 
 
-def tone_border(V, t):
-    h, w = V.shape
-    up = V >= t
-    code = up[:-1, :-1] * 1 + up[:-1, 1:] * 2 + up[1:, 1:] * 4 + up[1:, :-1] * 8
-    point, links, segs = {}, {}, []
-
-    def edge(x, y, side):
-        (x0, y0), (x1, y1) = SIDE[side]
-        key = (x + x0, y + y0, x + x1, y + y1)
-        if key not in point:
-            va, vb = V[key[1], key[0]], V[key[3], key[2]]
-            f = (t - va) / (vb - va)
-            point[key] = (key[0] + (key[2] - key[0]) * f, key[1] + (key[3] - key[1]) * f)
-        return key
-
-    for y, x in zip(*np.nonzero((code > 0) & (code < 15))):
-        for s0, s1 in CASES[code[y, x]]:
-            e0, e1 = edge(x, y, s0), edge(x, y, s1)
-            links.setdefault(e0, []).append(len(segs))
-            links.setdefault(e1, []).append(len(segs))
-            segs.append((e0, e1))
-    return join(segs, links, point)
-
-
-def join(segs, links, point):
-    used, lines = [False] * len(segs), []
-    for i, (a, b) in enumerate(segs):
-        if used[i]:
-            continue
-        used[i] = True
-        chain = deque([a, b])
-        for grow_end in (True, False):
-            while True:
-                end = chain[-1] if grow_end else chain[0]
-                nxt = next((j for j in links[end] if not used[j]), None)
-                if nxt is None:
-                    break
-                used[nxt] = True
-                s0, s1 = segs[nxt]
-                other = s1 if s0 == end else s0
-                chain.append(other) if grow_end else chain.appendleft(other)
-        lines.append([point[k] for k in chain])
-    return lines
-
-
-# ---------------------------------------------------------------------- edges and ribs
-
-def follow(thin, strength, pct, min_px):
-    """Keep crest pixels that reach the threshold somewhere, then walk them into single lines."""
-    h, w = thin.shape
-    hi = np.sort(strength, axis=None)[int(strength.size * pct)]
-    keep = thin >= hi
-    todo = list(zip(*np.nonzero(keep)))
-    while todo:
-        y, x = todo.pop()
-        for dy in (-1, 0, 1):
-            for dx in (-1, 0, 1):
-                v, u = y + dy, x + dx
-                if 0 <= v < h and 0 <= u < w and not keep[v, u] and thin[v, u] >= hi * FOLLOW:
-                    keep[v, u] = True
-                    todo.append((v, u))
+def link(edge):
+    """Walk a 1-px edge map into strokes. Starts from loose ends, follows the straightest
+    neighbour, and lets side branches start strokes of their own."""
+    h, w = edge.shape
+    on = edge > 0
+    nb = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
 
     def around(y, x):
-        return [(y + dy, x + dx) for dy in (-1, 0, 1) for dx in (-1, 0, 1)
-                if (dy or dx) and 0 <= y + dy < h and 0 <= x + dx < w and keep[y + dy, x + dx]]
+        return [(y + dy, x + dx) for dy, dx in nb if 0 <= y + dy < h and 0 <= x + dx < w and on[y + dy, x + dx]]
 
-    pixels = list(zip(*np.nonzero(keep)))
-    ends = [p for p in pixels if len(around(*p)) == 1]       # start from loose ends
-    seen, lines = set(), []
-    for start in ends + pixels:
-        if start in seen:
+    pix = list(zip(*np.nonzero(on)))
+    ends = [p for p in pix if len(around(*p)) == 1]
+    seen = np.zeros_like(on)
+    strokes = []
+    for start in ends + pix:
+        if seen[start]:
             continue
-        seen.add(start)
+        seen[start] = True
         chain, cur, step = [start], start, (0, 0)
         while True:
-            options = [p for p in around(*cur) if p not in seen]
-            if not options:
+            opts = [p for p in around(*cur) if not seen[p]]
+            if not opts:
                 break
-            options.sort(key=lambda p: -((p[0] - cur[0]) * step[0] + (p[1] - cur[1]) * step[1]))
-            nxt = options[0]
-            seen.update(options)                              # side branches are absorbed, so lines stay single
+            opts.sort(key=lambda p: -((p[0] - cur[0]) * step[0] + (p[1] - cur[1]) * step[1]))
+            nxt = opts[0]
+            seen[nxt] = True
             step = (nxt[0] - cur[0], nxt[1] - cur[1])
             chain.append(nxt)
             cur = nxt
-        if len(chain) >= min_px:
-            lines.append([(x + .5, y + .5) for y, x in chain])
-    return lines
-
-
-def judge_locally(a):
-    return a / (ADAPT * blur(a, LOCAL) + (1 - ADAPT) * a.mean() + 1e-6)
-
-
-def edges(L):
-    V = blur(L, EDGE_BLUR)
-    gx = np.zeros_like(V); gy = np.zeros_like(V)
-    gx[1:-1, 1:-1] = (V[:-2, 2:] + 2 * V[1:-1, 2:] + V[2:, 2:]) - (V[:-2, :-2] + 2 * V[1:-1, :-2] + V[2:, :-2])
-    gy[1:-1, 1:-1] = (V[2:, :-2] + 2 * V[2:, 1:-1] + V[2:, 2:]) - (V[:-2, :-2] + 2 * V[:-2, 1:-1] + V[:-2, 2:])
-    mag = judge_locally(np.hypot(gx, gy))
-    angle = np.degrees(np.arctan2(gy, gx)) % 180
-    sector = np.digitize(angle, [22.5, 67.5, 112.5, 157.5]) % 4   # across the edge: 0°, 45°, 90°, 135°
-    thin = np.zeros_like(mag)
-    for s, (dx, dy) in enumerate([(1, 0), (1, 1), (0, 1), (-1, 1)]):
-        a = np.roll(mag, (-dy, -dx), (0, 1)); b = np.roll(mag, (dy, dx), (0, 1))
-        crest = (sector == s) & (mag >= a) & (mag >= b)
-        thin[crest] = mag[crest]
-    thin[[0, -1], :] = 0; thin[:, [0, -1]] = 0
-    return follow(thin, mag, EDGE_HI, EDGE_MIN)
-
-
-def ribs(L):
-    G = blur(L, RIB_BLUR)
-    xx = np.roll(G, -1, 1) - 2 * G + np.roll(G, 1, 1)
-    yy = np.roll(G, -1, 0) - 2 * G + np.roll(G, 1, 0)
-    xy = (np.roll(G, (-1, -1), (0, 1)) - np.roll(G, (-1, 1), (0, 1)) - np.roll(G, (1, -1), (0, 1)) + np.roll(G, (1, 1), (0, 1))) / 4
-    curve = (xx + yy) / 2 + np.sqrt((xx - yy) ** 2 / 4 + xy ** 2)   # strongest bend: high across a dark streak
-    nx, ny = xy, curve - xx
-    n = np.hypot(nx, ny)
-    nx = np.where(n > 1e-9, nx / np.maximum(n, 1e-9), 1.0); ny = np.where(n > 1e-9, ny / np.maximum(n, 1e-9), 0.0)
-    resp = judge_locally(np.where(curve > 0, curve, 0))
-    h, w = resp.shape
-    Y, X = np.mgrid[0:h, 0:w]
-    side = lambda sgn: resp[np.clip(np.floor(Y + sgn * ny + .5).astype(int), 0, h - 1), np.clip(np.floor(X + sgn * nx + .5).astype(int), 0, w - 1)]
-    thin = np.where((resp > 0) & (resp >= side(1)) & (resp >= side(-1)), resp, 0)
-    thin[:2, :] = 0; thin[-2:, :] = 0; thin[:, :2] = 0; thin[:, -2:] = 0
-    return follow(thin, resp, RIB_HI, RIB_MIN)
-
+        strokes.append([(x + .5, y + .5) for y, x in chain])
+    return strokes
 
 
 def blank(img, boxes, k):
-    """Paint each box (drawing units, scaled by k) with the median grey of its rim."""
-    a = np.asarray(img).copy()
+    """Paint each box (drawing units, scaled by k) with the median colour of its rim."""
+    a = img.copy()
     for x0, y0, x1, y1 in boxes:
         x0, y0, x1, y1 = (round(v * k) for v in (x0, y0, x1, y1))
         rim = np.concatenate([a[y0, x0:x1], a[y1 - 1, x0:x1], a[y0:y1, x0], a[y0:y1, x1 - 1]])
         a[y0:y1, x0:x1] = np.median(rim, axis=0)
-    return Image.fromarray(a)
+    return a
 
 
-def main(photo_path, mask_path, name, *boxes):
+def main(photo_path, mask_path, name, *rest):
     out = Path(__file__).resolve().parent.parent / "assets" / "cars"
-    photo = Image.open(photo_path).convert("RGB")
-    mask = Image.open(mask_path).convert("L").resize(photo.size)
-    box = mask.point(lambda v: 255 if v > 128 else 0).getbbox()
-    pad = round(0.04 * (box[2] - box[0]))
-    box = (max(0, box[0] - pad), max(0, box[1] - pad), min(photo.width, box[2] + pad), min(photo.height, box[3] + pad))
-    photo, mask = photo.crop(box), mask.crop(box)
-    scale = WORK_W / photo.width
-    size = (WORK_W, round(photo.height * scale))
-    boxes = [tuple(float(v) for v in b.split(",")) for b in boxes]
+    wheels, erase, boxes, rest = [], [], [], list(rest)
+    while rest:
+        a = rest.pop(0)
+        if a == "--wheels":
+            wheels = json.loads(rest.pop(0))
+        elif a == "--erase":
+            erase = json.loads(rest.pop(0))
+        else:
+            boxes.append(tuple(float(v) for v in a.split(",")))
+
+    photo = cv2.imread(str(photo_path))
+    mask = cv2.resize(cv2.imread(str(mask_path), 0), (photo.shape[1], photo.shape[0]))
+    ys, xs = np.nonzero(mask > 128)
+    x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+    pad = round(0.04 * (x1 - x0))
+    x0, y0, x1, y1 = max(0, x0 - pad), max(0, y0 - pad), min(photo.shape[1], x1 + pad), min(photo.shape[0], y1 + pad)
+    photo, mask = photo[y0:y1, x0:x1], mask[y0:y1, x0:x1]
+    full = photo.shape[1]
     if boxes:
-        photo = blank(photo, boxes, 1 / scale)
-    rgb = np.asarray(photo.resize(size, Image.LANCZOS), dtype=float) / 255
-    M = np.asarray(mask.resize(size, Image.LANCZOS), dtype=float) / 255
-    L = rgb @ [0.2126, 0.7152, 0.0722]
-    h, w = L.shape
+        photo = blank(photo, boxes, full / OUT_W)
 
-    inner = np.asarray(Image.fromarray((M > .5).astype(np.uint8) * 255).filter(ImageFilter.MinFilter(7))) > 0
-    inside = lambda p: inner[min(h - 1, max(0, round(p[1]))), min(w - 1, max(0, round(p[0])))]
+    k = WORK_W / full
+    img = cv2.resize(photo, (WORK_W, round(photo.shape[0] * k)), interpolation=cv2.INTER_AREA)
+    m = cv2.resize(mask, (img.shape[1], img.shape[0]), interpolation=cv2.INTER_LINEAR)
+    h, w = m.shape
+    to_units = OUT_W / WORK_W
 
-    def keep_inside(line):
-        runs, cur = [], []
-        for p in line:
-            if inside(p): cur.append(p)
-            elif cur: runs.append(cur); cur = []
-        if cur: runs.append(cur)
-        return runs
+    flat = cv2.ximgproc.l0Smooth(img, None, L0_LAMBDA, 2.0)
+    gray = cv2.cvtColor(flat, cv2.COLOR_BGR2GRAY)
+    edge = cv2.Canny(gray, *CANNY, L2gradient=True)
+    contrast = cv2.magnitude(cv2.Sobel(gray, cv2.CV_32F, 1, 0), cv2.Sobel(gray, cv2.CV_32F, 0, 1))
+
+    # Only inside the car, a little in from its outline (the outline is drawn separately).
+    keep = cv2.erode((m > 128).astype(np.uint8), np.ones((9, 9), np.uint8))
+    for cx, cy, rx, ry, deg in wheels:     # the page draws the wheels
+        c = (round(cx / to_units), round(cy / to_units))
+        ax = (round(rx * TYRE / to_units), round(ry * TYRE / to_units))
+        cv2.ellipse(keep, c, ax, deg, 0, 360, 0, -1)
+    edge[keep == 0] = 0
+
+    strokes = []
+    for s in link(edge):
+        u = [(x * to_units, y * to_units) for x, y in s]
+        L = length(u)
+        if L < MIN_LEN:
+            continue
+        if any(sum(e[0] <= x <= e[2] and e[1] <= y <= e[3] for x, y in u) > .6 * len(u) for e in erase):
+            continue
+        c = float(np.mean([contrast[min(h - 1, int(y)), min(w - 1, int(x))] for x, y in s]))
+        strokes.append((u, L, c))
+    if len(strokes) > 8:
+        cut = np.quantile([c for _, _, c in strokes], 1 - KEEP)
+        strokes = [s for s in strokes if s[2] >= cut or s[1] >= KEEP_LONG]
 
     paths = []
-    for line in tone_border(blur(M, 1.5), 0.5):
-        if length(line) > 200:
-            closed = math.dist(line[0], line[-1]) < 1.5
-            paths.append((smooth(simplify(line, .6), closed, 3), closed, 3))
+    sil, _ = cv2.findContours((cv2.GaussianBlur(m, (0, 0), 3) > 128).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    def in_wheel(x, y):
+        for cx, cy, rx, ry, deg in wheels:
+            a = math.radians(deg); dx, dy = x - cx, y - cy
+            u, v = dx * math.cos(a) + dy * math.sin(a), -dx * math.sin(a) + dy * math.cos(a)
+            if (u / (rx * TYRE)) ** 2 + (v / (ry * TYRE)) ** 2 < 1:
+                return True
+        return False
 
-    Lm = np.where(M > .5, L, blur(np.where(M > .5, L, L.mean()), 6))
-    V = blur(Lm, TONE_BLUR)
-    vals = V[M > .5]
-    lo, hi = np.sort(vals)[[int(vals.size * .03), int(vals.size * .995)]]
-    for i in range(1, TONES + 1):
-        for line in tone_border(V, lo + (hi - lo) * i / (TONES + 1)):
-            for run in keep_inside(line):
-                if length(run) >= TONE_MIN:
-                    paths.append((smooth(simplify(run, .7), False, 2), False, 1))
+    for c in sil:
+        u = [(float(x) * to_units, float(y) * to_units) for x, y in c[:, 0, :]]
+        if length(u) < 300:
+            continue
+        if not any(in_wheel(*q) for q in u):
+            paths.append((smooth(simplify(u, .7), True, 3), True, 1e9))
+            continue
+        # The outline runs round the tyres; the page draws those, so cut it there.
+        i0 = next(i for i, q in enumerate(u) if in_wheel(*q))
+        u = u[i0:] + u[:i0]
+        run = []
+        for q in u + [u[0]]:
+            if in_wheel(*q):
+                if length(run) > 40:
+                    paths.append((smooth(simplify(run, .7), False, 3), True, 1e9 - len(paths)))
+                run = []
+            else:
+                run.append(q)
+    for u, L, _ in strokes:
+        paths.append((smooth(simplify(u, .6), False, 2), False, L))
+    paths.sort(key=lambda p: -p[2])
 
-    for lines, min_len in ((edges(Lm), EDGE_MIN), (ribs(Lm), RIB_MIN)):
-        for line in lines:
-            for run in keep_inside(line):
-                if length(run) >= min_len:
-                    paths.append((smooth(simplify(run, .8), False, 2), False, 2))
-
-    paths.sort(key=lambda p: (-p[2], -length(p[0])))
+    H = round(h * to_units)
     els = []
-    for pts, closed, kind in paths:
-        x0, y0 = pts[0]
-        step = " ".join(f"{bx - ax:.1f} {by - ay:.1f}" for (ax, ay), (bx, by) in zip(pts, pts[1:]))
-        cls = ' class="s"' if kind == 3 else ""
-        els.append(f'<path{cls} d="M{x0:.1f} {y0:.1f}l{step}{"z" if closed else ""}"/>')
-    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" fill="none" stroke="#fff" '
+    for pts, closed, _ in paths:
+        ax, ay = pts[0]
+        step = " ".join(f"{bx - px:.1f} {by - py:.1f}" for (px, py), (bx, by) in zip(pts, pts[1:]))
+        cls = ' class="s"' if closed else ""
+        shut = closed and math.dist(pts[0], pts[-1]) < 3
+        els.append(f'<path{cls} d="M{ax:.1f} {ay:.1f}l{step}{"z" if shut else ""}"/>')
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {OUT_W} {H}" fill="none" stroke="#fff" '
            f'stroke-linejoin="round" stroke-linecap="round">{"".join(els)}</svg>\n')
     (out / f"{name}.svg").write_text(svg)
 
-    car = Image.composite(photo.convert("L"), Image.new("L", photo.size, 0), mask)
+    g = cv2.cvtColor(photo, cv2.COLOR_BGR2GRAY).astype(np.float32) * (mask.astype(np.float32) / 255)
+    car = Image.fromarray(g.astype(np.uint8))
     if car.width > LENS_W:
         car = car.resize((LENS_W, round(car.height * LENS_W / car.width)), Image.LANCZOS)
     car.save(out / f"{name}.webp", quality=80)
-    print(f"{name}: {len(paths)} lines, {w}x{h}, svg {len(svg) // 1024} KB")
+    print(f"{name}: {len(paths)} lines, {OUT_W}x{H}, svg {len(svg) // 1024} KB")
 
 
 if __name__ == "__main__":

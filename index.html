@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Rishabh Tole</title>
-  <meta name="claude:search" content="A black-and-white personal portfolio. Porsches are drawn in fine white lines traced from photos. The first car turns side-on and becomes a dark-on-white engineering drawing that holds an about-me sheet with numbered notes and a title block. After that, scrolling zooms into parts of each car while a circular lens reveals the photo underneath. Each car is one project, with each part of the car telling one side of it, and the wheels turn as you scroll. Like a minimal automotive editorial or a line-art product page.">
+  <meta name="claude:search" content="A black-and-white personal portfolio. Porsches are drawn in fine white lines traced from photos. The first car stays on screen while the page dips and flips to a dark-on-white engineering drawing that holds an about-me sheet with numbered notes and a title block. After that, scrolling zooms into parts of each car while a circular lens reveals the photo underneath. Each car is one project, with each part of the car telling one side of it, and the wheels turn as you scroll. Like a minimal automotive editorial or a line-art product page.">
   <meta name="description" content="Rishabh Tole. AI and robotics at Penn.">
   <meta name="theme-color" content="#000">
   <link rel="icon" href="favicon.png">
@@ -35,42 +35,48 @@
   </svg>
 
   <header class="bar">
-    <a class="mark" href="#top" aria-label="Back to top">Rishabh Tole</a>
+    <span></span>
     <nav class="links" aria-label="Contact">
-      <a href="mailto:rishabhtole@gmail.com" aria-label="Email"><svg><use href="#i-mail"/></svg></a>
-      <a href="https://github.com/rishabh-tole" aria-label="GitHub"><svg><use href="#i-git"/></svg></a>
-      <a href="Rishabh_Resume.pdf" aria-label="Resume"><svg><use href="#i-doc"/></svg></a>
+      <div class="mailbox">
+        <button type="button" class="mailbtn" aria-label="Email" aria-expanded="false" aria-controls="mailpop"><svg><use href="#i-mail"/></svg></button>
+        <div class="pop" id="mailpop" hidden>
+          <span class="addr">rtole@seas.upenn.edu</span>
+          <button type="button" class="copy" data-copy="rtole@seas.upenn.edu">Copy</button>
+        </div>
+      </div>
+      <a href="https://github.com/rishabh-tole" target="_blank" rel="noopener" aria-label="GitHub"><svg><use href="#i-git"/></svg></a>
+      <a href="Rishabh_Resume.pdf" target="_blank" rel="noopener" aria-label="Resume"><svg><use href="#i-doc"/></svg></a>
     </nav>
   </header>
 
   <main id="page">
-    <section class="intro" id="top" aria-label="About">
-      <div class="stage">
-        <div class="layer front">
-          <h1 class="name"><span>Rishabh</span> <span>Tole</span></h1>
-          <div class="car" id="hero-car" data-src="assets/cars/911-front" data-wheels='[[720,452,84,110,-4],[154,350,56,92,-3]]' data-dir="1"></div>
-          <div class="hint">
-            <p class="lede">Computer vision and robotics. Penn, class of 2029.</p>
-            <div class="cue" aria-hidden="true"><i></i></div>
-          </div>
+    <section class="work first" id="top" aria-labelledby="solidworks-title" data-pre="4">
+      <div class="pin">
+        <div class="paper" aria-hidden="true"></div>
+        <svg class="frame" aria-hidden="true"><rect/></svg>
+        <div class="car" id="hero-car" data-src="assets/cars/911-front" data-rim="10 single .045 .04" data-wheels='[[720,452,84,110,-4],[154,350,58,92,-3]]' data-dir="1"
+             data-dims='{"x0":50,"x1":1350,"y0":52,"y1":592,"w0":154,"w1":720,"len":"4 535","wb":"2 450","h":"1 303"}'>
+          <img class="photo" alt="">
         </div>
-        <div class="layer about">
-          <div class="paper" aria-hidden="true"></div>
-          <svg class="frame" aria-hidden="true"><rect/></svg>
-          <div class="car" id="side-car" data-src="assets/cars/911-side" data-wheels='[[736,466,94,140,4],[146,358,64,98,2]]' data-dir="1"
-               data-dims='{"x0":40,"x1":1356,"y0":56,"y1":600,"w0":146,"w1":736,"len":"4 535","wb":"2 450","h":"1 303"}'></div>
+        <h1 class="name"><span>Rishabh</span> <span>Tole</span></h1>
+        <div class="hint">
+          <p class="lede">Computer vision and robotics. Penn, class of 2029.</p>
+          <div class="cue" aria-hidden="true"><i></i></div>
+        </div>
+        <div class="sheet" aria-label="About">
           <div class="hello">
             <h2>I'm Rishabh.<br>I build cool stuff.</h2>
-            <p>Artificial intelligence and math at Penn, class of 2029.</p>
+            <p>AI and math at Penn, class of 2029. I like the projects where the code has to leave the laptop: on a drone, in a release, on a stage.</p>
           </div>
           <div class="notes">
             <p class="tag">Notes</p>
             <ol>
-              <li>Cars. You may have noticed.</li>
-              <li>Engineering things that have to actually work.</li>
-              <li>Robotics, mostly the kind that flies.</li>
-              <li>Computer vision: teaching machines to see.</li>
-              <li>Building cool stuff, start to finish.</li>
+              <li><b>See</b><span>Computer vision. Event cameras that track hands at GRASP, and depth with no lens at all for drones at WPI.</span></li>
+              <li><b>Fly</b><span>Robotics, mostly the kind that flies. Autonomy for a four-drone fleet at Penn Aerial Robotics.</span></li>
+              <li><b>Ship</b><span>AI that leaves the lab. My generative-drawing system ships in SOLIDWORKS, with a patent on it.</span></li>
+              <li><b>Start</b><span>Founding AI engineer at Pingin. I like the stage where nothing exists yet.</span></li>
+              <li><b>Sing</b><span>Singer and arranger in Penn Masala. Hindustani classical since I was four.</span></li>
+              <li><b>Next</b><span>Palantir, summer 2027, as a forward deployed engineer.</span></li>
             </ol>
           </div>
           <dl class="block">
@@ -82,14 +88,6 @@
             <div><dt>Sheet</dt><dd>00</dd></div>
           </dl>
         </div>
-      </div>
-    </section>
-
-    <section class="work" id="solidworks" aria-labelledby="solidworks-title">
-      <div class="pin">
-        <div class="car" data-src="assets/cars/911-rear" data-wheels='[[490, 499, 63, 128, 2], [94, 378, 36, 94, -2]]' data-dir="-1">
-          <img class="photo" alt="">
-        </div>
         <div class="shade" aria-hidden="true"></div>
         <svg class="leader" aria-hidden="true"><path/><circle class="dot" r="3"/><circle class="ring" r="10"/></svg>
         <div class="head">
@@ -98,37 +96,37 @@
           <p class="meta">SOLIDWORKS, Dassault Systèmes<br>AI Research Intern, summer 2026</p>
         </div>
         <ol class="steps">
-          <li data-x="600" data-y="300" data-s="1.7">
+          <li data-x="430" data-y="300" data-s="1.7">
             <svg class="icon"><use href="#i-body"/></svg>
             <p class="part">Body</p>
             <h3>The story</h3>
             <p>Engineers spend hours turning 3D models into 2D manufacturing drawings. I built a system that drafts them on its own.</p>
           </li>
-          <li data-x="985" data-y="222" data-s="2.3">
+          <li data-x="232" data-y="245" data-s="2.4">
             <svg class="icon"><use href="#i-engine"/></svg>
             <p class="part">Engine</p>
             <h3>The core tech</h3>
             <p>An agentic reasoning loop over the SOLIDWORKS API reads a part's B-Rep geometry and decides which views, sections and dimensions it needs.</p>
           </li>
-          <li data-x="300" data-y="468" data-s="2.0">
+          <li data-x="400" data-y="432" data-s="2.0">
             <svg class="icon"><use href="#i-chassis"/></svg>
             <p class="part">Chassis</p>
             <h3>How it's built</h3>
             <p>A heavyweight section-view teacher (ray tracing, tessellation, B-Rep intersections, coverage scoring), distilled into a PyTorch graph transformer trained on ABC and MFTRCAD.</p>
           </li>
-          <li data-x="990" data-y="332" data-s="2.4">
+          <li data-x="930" data-y="312" data-s="2.4">
             <svg class="icon"><use href="#i-lights"/></svg>
             <p class="part">Lights</p>
             <h3>The results</h3>
             <p>93% top-5 accuracy. 75% fewer views than the legacy algorithm. Inference down from 30–50 s to 300 ms, or 150 ms quantized, at 94% of the teacher's accuracy.</p>
           </li>
-          <li data-x="495" data-y="500" data-s="1.9">
+          <li data-x="720" data-y="452" data-s="1.9">
             <svg class="icon"><use href="#i-wheel"/></svg>
             <p class="part">Wheels</p>
             <h3>Where it met the road</h3>
             <p>Ships in the SOLIDWORKS FD04 release, with an automatic datum-selection algorithm alongside it. Sole inventor on the filed patent.</p>
           </li>
-          <li data-x="1132" data-y="440" data-s="2.6">
+          <li data-x="1278" data-y="422" data-s="2.6">
             <svg class="icon"><use href="#i-plate"/></svg>
             <p class="part">Plate</p>
             <h3>Registration</h3>
@@ -140,7 +138,7 @@
     </section>
     <section class="work" id="grasp" aria-labelledby="grasp-title">
       <div class="pin">
-        <div class="car" data-src="assets/cars/918-side" data-wheels='[[284, 302, 86, 88, 0], [1150, 302, 88, 90, 0]]' data-dir="-1">
+        <div class="car" data-src="assets/cars/918-side" data-rim="10 single .035 .03" data-wheels='[[284, 302, 86, 88, 0], [1150, 302, 88, 90, 0]]' data-dir="-1">
           <img class="photo" alt="">
         </div>
         <div class="shade" aria-hidden="true"></div>
@@ -193,7 +191,7 @@
     </section>
     <section class="work" id="wpi" aria-labelledby="wpi-title">
       <div class="pin">
-        <div class="car" data-src="assets/cars/carreragt" data-wheels='[[562, 416, 63, 112, 3], [103, 326, 44, 92, 0]]' data-dir="1">
+        <div class="car" data-src="assets/cars/carreragt" data-rim="5 single .1 .08" data-wheels='[[562, 416, 63, 112, 3], [103, 326, 44, 92, 0]]' data-dir="1">
           <img class="photo" alt="">
         </div>
         <div class="shade" aria-hidden="true"></div>
@@ -246,7 +244,7 @@
     </section>
     <section class="work" id="aerial" aria-labelledby="aerial-title">
       <div class="pin">
-        <div class="car" data-src="assets/cars/gt3rs" data-wheels='[[481, 489, 49, 114, 0], [84, 402, 30, 87, 0]]' data-dir="1">
+        <div class="car" data-src="assets/cars/gt3rs" data-rim="5 y .1 .05" data-wheels='[[481, 489, 49, 114, 0], [110, 415, 46, 122, 0]]' data-dir="1">
           <img class="photo" alt="">
         </div>
         <div class="shade" aria-hidden="true"></div>
@@ -281,7 +279,7 @@
     </section>
     <section class="work" id="pingin" aria-labelledby="pingin-title">
       <div class="pin">
-        <div class="car" data-src="assets/cars/taycan" data-wheels='[[837, 538, 65, 130, 4], [1272, 375, 32, 90, 4]]' data-dir="-1">
+        <div class="car" data-src="assets/cars/taycan" data-rim="5 y .12 .06" data-wheels='[[837, 538, 65, 130, 4], [1272, 375, 32, 90, 4]]' data-dir="-1">
           <img class="photo" alt="">
         </div>
         <div class="shade" aria-hidden="true"></div>
@@ -316,7 +314,7 @@
     </section>
     <section class="work" id="sedlev" aria-labelledby="sedlev-title">
       <div class="pin">
-        <div class="car" data-src="assets/cars/dakar" data-wheels='[[928, 571, 66, 136, 6], [1296, 378, 30, 100, 4]]' data-dir="-1">
+        <div class="car" data-src="assets/cars/dakar" data-rim="5 single .15 .13" data-wheels='[[928, 571, 66, 136, 6], [1296, 378, 30, 100, 4]]' data-dir="-1">
           <img class="photo" alt="">
         </div>
         <div class="shade" aria-hidden="true"></div>
@@ -358,7 +356,7 @@
 
     <section class="work" id="music" aria-labelledby="music-title">
       <div class="pin">
-        <div class="car" data-src="assets/cars/356" data-wheels='[[943,618,66,146,6]]' data-dir="-1">
+        <div class="car" data-src="assets/cars/356" data-rim="hubcap" data-wheels='[[943,618,66,146,6]]' data-dir="-1">
           <img class="photo" alt="">
         </div>
         <div class="shade" aria-hidden="true"></div>
@@ -413,9 +411,9 @@
     <section class="contact" aria-labelledby="contact-title">
       <h2 id="contact-title">Let's build something<br>that has to work.</h2>
       <ul>
-        <li><a href="mailto:rishabhtole@gmail.com"><svg><use href="#i-mail"/></svg><span>Email</span><em>rishabhtole@gmail.com</em><svg class="go"><use href="#i-arrow"/></svg></a></li>
-        <li><a href="https://github.com/rishabh-tole"><svg><use href="#i-git"/></svg><span>GitHub</span><em>rishabh-tole</em><svg class="go"><use href="#i-arrow"/></svg></a></li>
-        <li><a href="Rishabh_Resume.pdf"><svg><use href="#i-doc"/></svg><span>Resume</span><em>PDF</em><svg class="go"><use href="#i-arrow"/></svg></a></li>
+        <li><button type="button" class="row copy" data-copy="rtole@seas.upenn.edu"><svg><use href="#i-mail"/></svg><span>Email</span><em>rtole@seas.upenn.edu</em><span class="go-copy">Copy</span></button></li>
+        <li><a href="https://github.com/rishabh-tole" target="_blank" rel="noopener"><svg><use href="#i-git"/></svg><span>GitHub</span><em>rishabh-tole</em><svg class="go"><use href="#i-arrow"/></svg></a></li>
+        <li><a href="Rishabh_Resume.pdf" target="_blank" rel="noopener"><svg><use href="#i-doc"/></svg><span>Resume</span><em>PDF</em><svg class="go"><use href="#i-arrow"/></svg></a></li>
       </ul>
     </section>
 

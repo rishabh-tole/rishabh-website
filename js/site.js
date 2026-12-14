@@ -28,7 +28,6 @@
     for (const p of el.paths) {
       p.setAttribute("pathLength", "1");
       p.style.strokeDasharray = "1 1";
-      p.twins = [];
     }
     wheels(el);
     el.drawn = -1;
@@ -38,66 +37,83 @@
     return el;
   }
 
-  // Wheels: the lines inside each rim are copied into a group clipped to the rim and
-  // turned about the wheel's own axis (a circle seen as an ellipse); the originals are
-  // masked out there. Lines outside the rims never move.
+  // Wheels are drawn, not traced: tyre, rim, spokes and hub, laid out on a unit circle
+  // and mapped onto each wheel's ellipse (a circle seen at an angle). The spokes and hub
+  // are rebuilt at the wheel's angle every frame, so the whole wheel rolls cleanly.
+  // Lines are kept in drawing units (no scaled groups) so they draw on like the rest.
+  function rim(spec) {
+    const [n0, kind = "single", a = ".08", b = ".06"] = spec.split(" ");
+    const rings = [1.26, 1], turning = [], hub = [0.9, 0.2, 0.09];
+    const P = (r, t) => [r, t];
+    if (n0 === "hubcap") {
+      // A 356 steel wheel: slots near the rim and a domed hubcap.
+      hub.length = 0;
+      hub.push(0.9, 0.58, 0.5, 0.16);
+      for (let k = 0; k < 10; k++) {
+        const t = (k / 10) * Math.PI * 2;
+        turning.push([P(0.66, t - 0.06), P(0.8, t - 0.05)], [P(0.66, t + 0.06), P(0.8, t + 0.05)]);
+      }
+      return { rings, hub, turning };
+    }
+    const n = +n0, wh = +a, wr = +b, r0 = 0.21, r1 = 0.88;
+    for (let k = 0; k < n; k++) {
+      const t = (k / n) * Math.PI * 2;
+      if (kind === "y") {
+        // Each spoke forks halfway out into two arms.
+        const d = (Math.PI / n) * 0.42, rm = 0.52;
+        turning.push([P(r0, t - wh / r0), P(rm, t - wh / rm), P(r1, t - d - wr / r1)]);
+        turning.push([P(r0, t + wh / r0), P(rm, t + wh / rm), P(r1, t + d + wr / r1)]);
+        turning.push([P(r1, t - d + wr / r1), P(rm + 0.1, t), P(r1, t + d - wr / r1)]);
+      } else {
+        turning.push([P(r0, t - wh / r0), P(r1, t - wr / r1)], [P(r0, t + wh / r0), P(r1, t + wr / r1)]);
+      }
+    }
+    return { rings, hub, turning };
+  }
   function wheels(el) {
     const list = JSON.parse(el.dataset.wheels || "[]");
     el.wheels = [];
     el.angle = 0;
     el.spin = +(el.dataset.dir || 1);
-    if (!list.length) return;
-    const id = "w" + uid++;
-    const defs = document.createElementNS(NS, "defs");
-    const mask = document.createElementNS(NS, "mask");
-    mask.id = id + "m";
-    mask.setAttribute("maskUnits", "userSpaceOnUse");
-    const box = { x: -el.vbW * 0.25, y: -el.vbH * 0.25, width: el.vbW * 1.5, height: el.vbH * 1.5 };
-    for (const [k, v] of Object.entries(box)) mask.setAttribute(k, v);
-    mask.innerHTML = `<rect x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" fill="#fff"/>`;
-    defs.appendChild(mask);
-    const body = document.createElementNS(NS, "g");
-    body.setAttribute("mask", `url(#${id}m)`);
-    el.paths.forEach((p) => body.appendChild(p));
-    el.svg.append(defs, body);
-
-    list.forEach(([cx, cy, rx, ry, deg], i) => {
-      const r = 0.97, rot = `rotate(${deg} ${cx} ${cy})`;
-      mask.insertAdjacentHTML("beforeend", `<ellipse cx="${cx}" cy="${cy}" rx="${rx * r}" ry="${ry * r}" transform="${rot}" fill="#000"/>`);
-      const clip = document.createElementNS(NS, "clipPath");
-      clip.id = `${id}c${i}`;
-      clip.innerHTML = `<ellipse cx="${cx}" cy="${cy}" rx="${rx * r}" ry="${ry * r}" transform="${rot}"/>`;
-      defs.appendChild(clip);
-      const outer = document.createElementNS(NS, "g");
-      outer.setAttribute("clip-path", `url(#${id}c${i})`);
-      const spin = document.createElementNS(NS, "g");
-      outer.appendChild(spin);
-      const m = Math.max(rx, ry);
-      for (const p of el.paths) {
-        const b = p.getBBox();
-        if (b.x > cx + m || b.x + b.width < cx - m || b.y > cy + m || b.y + b.height < cy - m) continue;
-        const c = p.cloneNode();
-        p.twins.push(c);
-        spin.appendChild(c);
-      }
-      el.svg.appendChild(outer);
-      const a = (deg * Math.PI) / 180;
-      el.wheels.push({ g: spin, cx, cy, E: [Math.cos(a) * rx, -Math.sin(a) * ry, Math.sin(a) * rx, Math.cos(a) * ry] });
-    });
+    const shape = rim(el.dataset.rim || "5 single .08 .06");
+    const g = document.createElementNS(NS, "g");
+    el.svg.appendChild(g);
+    const add = (d, cls) => {
+      const p = document.createElementNS(NS, "path");
+      p.setAttribute("d", d);
+      if (cls) p.setAttribute("class", cls);
+      p.setAttribute("pathLength", "1");
+      p.style.strokeDasharray = "1 1";
+      g.appendChild(p);
+      el.paths.push(p);
+      return p;
+    };
+    for (const [cx, cy, rx, ry, deg] of list) {
+      const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+      const map = (r, t) => {
+        const u = r * Math.cos(t) * rx, v = r * Math.sin(t) * ry;
+        return `${(cx + u * c - v * s).toFixed(1)} ${(cy + u * s + v * c).toFixed(1)}`;
+      };
+      const ring = (r) => `M${map(r, 0)}A${r * rx} ${r * ry} ${deg} 1 1 ${map(r, Math.PI)}A${r * rx} ${r * ry} ${deg} 1 1 ${map(r, 0)}`;
+      shape.rings.forEach((r, i) => add(ring(r), i === 0 ? "s" : ""));
+      shape.hub.forEach((r) => add(ring(r)));
+      const lines = shape.turning.map(() => add(""));
+      const w = { lines, shape, map, last: null };
+      w.set = (th) => {
+        th = Math.round(th * 400) / 400;
+        if (th === w.last) return;
+        w.last = th;
+        shape.turning.forEach((pts, i) => lines[i].setAttribute("d", "M" + pts.map(([r, t]) => map(r, t + th)).join("L")));
+      };
+      w.set(0);
+      el.wheels.push(w);
+    }
   }
 
-  // Turn every wheel by angle t: M = E R(t) E^-1, about the wheel's centre.
+  // Roll every wheel to angle t (radians) about its axle.
   function turn(el, t) {
-    if (!el.wheels || !el.wheels.length) return;
-    const c = Math.cos(t), s = Math.sin(t);
-    for (const w of el.wheels) {
-      const [a, b, d, e] = w.E, det = a * e - b * d;
-      const ia = e / det, ib = -b / det, id = -d / det, ie = a / det;
-      const r0 = a * c + b * s, r1 = -a * s + b * c, r2 = d * c + e * s, r3 = -d * s + e * c;
-      const m00 = r0 * ia + r1 * id, m01 = r0 * ib + r1 * ie, m10 = r2 * ia + r3 * id, m11 = r2 * ib + r3 * ie;
-      const tx = w.cx - (m00 * w.cx + m01 * w.cy), ty = w.cy - (m10 * w.cx + m11 * w.cy);
-      w.g.setAttribute("transform", `matrix(${m00} ${m10} ${m01} ${m11} ${tx} ${ty})`);
-    }
+    if (!el.wheels) return;
+    for (const w of el.wheels) w.set(t % (Math.PI * 2));
   }
 
   // Engineering-drawing marks for the about sheet: centre lines on the wheels, and
@@ -135,6 +151,7 @@
       + `M${xh} ${d.y0}l-6 8M${xh} ${d.y0}l6 8M${xh} ${d.y1}l-6 -8M${xh} ${d.y1}l6 -8`);
     const texts = [label((d.w0 + d.w1) / 2, yw - 12, d.wb), label((d.x0 + d.x1) / 2, yl - 12, d.len), label(xh - 14, (d.y0 + d.y1) / 2, d.h, true)];
     el.svg.appendChild(g);
+    el.dimG = g;
     el.dimLines = lines;
     el.dimTexts = texts;
   }
@@ -148,7 +165,6 @@
     for (let i = 0; i < n; i++) {
       const v = String(1 - easeOut(clamp((p - (i / n) * 0.62) / 0.38)));
       el.paths[i].style.strokeDashoffset = v;
-      for (const t of el.paths[i].twins) t.style.strokeDashoffset = v;
     }
   }
 
@@ -197,6 +213,7 @@
       leader: sec.querySelector(".leader"),
       rail: sec.querySelector(".rail"),
       active: -1,
+      pre: +(sec.dataset.pre || 0),
     };
     sc.N = sc.steps.length;
     sc.path = sc.leader.querySelector("path");
@@ -205,6 +222,7 @@
     sc.path.setAttribute("pathLength", "1");
     sc.path.style.strokeDasharray = "1 1";
     sec.style.setProperty("--parts", sc.N);
+    sec.style.setProperty("--pre", sc.pre);
     sc.ticks = sc.steps.map((li, i) => {
       const b = document.createElement("button");
       b.type = "button";
@@ -213,7 +231,7 @@
       b.setAttribute("aria-label", part);
       b.addEventListener("click", () => {
         if (!sc.st) return;
-        const y = sc.st.start + ((i + 1.62) / (sc.N + 2)) * (sc.st.end - sc.st.start);
+        const y = sc.st.start + ((i + 1.62 + sc.pre) / (sc.N + 2 + sc.pre)) * (sc.st.end - sc.st.start);
         lenis ? lenis.scrollTo(y, { duration: 1.6 }) : scrollTo(0, y);
       });
       sc.rail.appendChild(b);
@@ -223,29 +241,24 @@
   });
 
   const heroCar = document.getElementById("hero-car");
-  const sideCar = document.getElementById("side-car");
-  const introSec = document.querySelector(".intro");
-  const about = document.querySelector(".about");
-  const frameRect = document.querySelector(".frame rect");
-  const nameEl = document.querySelector(".name");
-  const hint = document.querySelector(".hint");
-  const hello = document.querySelector(".hello");
-  const tag = document.querySelector(".notes .tag");
-  const notes = [...document.querySelectorAll(".notes li")];
-  const block = document.querySelector(".block");
+  const first = scenes.find((sc) => sc.pre);
+  const pin0 = first.pin;
+  const frameRect = pin0.querySelector(".frame rect");
+  const nameEl = pin0.querySelector(".name");
+  const hint = pin0.querySelector(".hint");
+  const hello = pin0.querySelector(".hello");
+  const tag = pin0.querySelector(".notes .tag");
+  const notes = [...pin0.querySelectorAll(".notes li")];
+  const block = pin0.querySelector(".block");
 
   /* ---------- Layout ---------- */
+  // A camera that shows car el at width W centred on (cx, cy), relative to where it is placed.
+  function shot(el, W, cx, cy) {
+    const b = el.base, s = W / b.W, H = W * (el.vbH / el.vbW);
+    return { tx: cx - W / 2 - b.L, ty: cy - H / 2 - b.T, s };
+  }
   function layout() {
     const vw = innerWidth, vh = innerHeight;
-    if (heroCar.vbW) {
-      const W = small() ? vw * 1.02 : Math.min(1240, vw * 0.9);
-      place(heroCar, W, vw / 2, vh * 0.6);
-    }
-    if (sideCar.vbW) {
-      // On the sheet: right of the text on wide screens, between headline and notes on phones.
-      if (small()) place(sideCar, vw * 0.84, vw * 0.47, vh * 0.43);
-      else place(sideCar, Math.min(860, vw * 0.5), vw * 0.6, vh * 0.43);
-    }
     const inset = small() ? 12 : 22;
     frameRect.setAttribute("x", inset); frameRect.setAttribute("y", inset);
     frameRect.setAttribute("width", Math.max(0, vw - inset * 2)); frameRect.setAttribute("height", Math.max(0, vh - inset * 2));
@@ -266,10 +279,15 @@
         return { tx: fx - car.base.L - s * u, ty: fy - car.base.T - s * v, s, x: +li.dataset.x, y: +li.dataset.y };
       }));
     }
+    // The first car's two extra shots: big under the name, then on the drawing sheet.
+    if (heroCar.base) {
+      heroCar.heroCam = small() ? shot(heroCar, vw * 0.96, vw / 2, vh * 0.58) : shot(heroCar, Math.min(1180, vw * 0.84), vw / 2, vh * 0.6);
+      heroCar.aboutCam = small() ? shot(heroCar, vw * 0.84, vw * 0.48, vh * 0.385) : shot(heroCar, Math.min(960, vw * 0.48), vw * 0.69, vh * 0.33);
+    }
   }
 
   /* ---------- Hero ---------- */
-  const name = document.querySelectorAll(".name span");
+  const name = pin0.querySelectorAll(".name span");
   const intro = { p: 0 };
   function heroIntro() {
     if (still) return;
@@ -278,61 +296,66 @@
     gsap.to(intro, { p: 1, duration: 3.2, delay: 0.25, ease: "power2.inOut", onUpdate: () => draw(heroCar, intro.p) });
   }
 
-  /* ---------- Intro: the car turns side-on and becomes the about sheet ---------- */
+  /* ---------- Intro: one car, two dips ----------
+     The car never leaves. To reach the sheet, its white lines fade almost into the black;
+     on one frame the black becomes paper and the lines become faint ink; then the ink
+     darkens and the sheet draws itself in around the car. Leaving runs the same dip the
+     other way, and the car lands where the first project picks it up. */
   const seg = (p, a, b) => clamp((p - a) / (b - a));
-  let introST = null;
-  const ink = [242, 242, 240], dark = [22, 22, 22];
-  function introAt(p) {
-    // The name lifts away and the front view swings out.
-    const n = ease(seg(p, 0.02, 0.13));
+  const WHITE = [242, 242, 240], BLACK = [0, 0, 0], INK = [22, 22, 22], PAPER = [246, 246, 243];
+  const mix = (a, b, t) => `rgb(${a.map((v, i) => Math.round(lerp(v, b[i], t)))})`;
+  const FLIP_IN = 0.17, FLIP_OUT = 0.8;
+  function introAt(q, c0) {
+    const car = heroCar;
+    // Camera: under the name, then onto the sheet, then to the first project's framing.
+    let c;
+    if (q < 0.5) c = between(car.heroCam, car.aboutCam, ease(seg(q, 0.06, 0.3)));
+    else c = between(car.aboutCam, c0, ease(seg(q, 0.72, 0.96)));
+    camera(car, c);
+
+    // The name lifts away.
+    const n = ease(seg(q, 0.01, 0.1));
     nameEl.style.transform = `translate3d(0, ${-n * 70}px, 0)`;
     nameEl.style.opacity = 1 - n;
-    hint.style.opacity = 1 - seg(p, 0, 0.05);
-    const t = ease(seg(p, 0.05, 0.32));
-    heroCar.style.transform = `perspective(1500px) rotateY(${-74 * t}deg) scale(${1 - 0.1 * t})`;
-    heroCar.style.opacity = 1 - seg(p, 0.15, 0.27);
-    heroCar.style.visibility = p > 0.27 ? "hidden" : "";
+    nameEl.style.visibility = n >= 1 ? "hidden" : "";
+    hint.style.opacity = 1 - seg(q, 0, 0.05);
 
-    // Once flat, drop the 3D transform so the browser paints the sheet as plain 2D.
-    // The side view swings in from where the front view was, then settles on the sheet.
-    if (sideCar.base && heroCar.base) {
-      const h = heroCar.base, b = sideCar.base, m = ease(seg(p, 0.12, 0.5));
-      const k0 = (h.W * 0.92) / b.W;
-      const dx = (h.L + h.W / 2 - (b.L + b.W / 2)) * (1 - m), dy = (h.T + h.H / 2 - (b.T + b.H / 2)) * (1 - m);
-      const turnBit = t < 1 ? ` perspective(1500px) rotateY(${62 * (1 - t)}deg)` : "";
-      sideCar.style.transform = m < 1 || t < 1 ? `translate(${dx}px, ${dy}px) scale(${lerp(k0, 1, m)})${turnBit}` : "none";
-      sideCar.style.opacity = seg(p, 0.13, 0.24);
-      draw(sideCar, ease(seg(p, 0.13, 0.42)));
-    }
+    // Contrast of the lines against the background, dipping to 0.12 at each flip.
+    const onPaper = q >= FLIP_IN && q < FLIP_OUT;
+    let k;
+    if (q < FLIP_IN) k = 1 - 0.88 * ease(seg(q, 0.05, FLIP_IN));
+    else if (q < 0.5) k = 0.12 + 0.88 * ease(seg(q, FLIP_IN, 0.3));
+    else if (q < FLIP_OUT) k = 1 - 0.88 * ease(seg(q, 0.68, FLIP_OUT));
+    else k = 0.12 + 0.88 * ease(seg(q, FLIP_OUT, 0.93));
+    const line = onPaper ? mix(PAPER, INK, k) : mix(BLACK, WHITE, k);
+    car.style.setProperty("--line", line);
+    pin0.style.setProperty("--paper", onPaper ? 1 : 0);
 
-    // Black turns to paper, white lines to ink.
-    const w = ease(seg(p, 0.3, 0.46));
-    const c = ink.map((v, i) => Math.round(lerp(v, dark[i], w)));
-    sideCar.style.setProperty("--line", `rgb(${c})`);
-    about.style.setProperty("--paper", w);
-    frameRect.style.strokeDashoffset = 1 - ease(seg(p, 0.38, 0.56));
-    if (sideCar.dimLines) {
-      sideCar.dimLines.forEach((l, i) => {
-        const q = ease(seg(p, 0.42 + i * 0.03, 0.54 + i * 0.03));
-        if (l.classList.contains("cl")) l.style.opacity = q;
-        else l.style.strokeDashoffset = 1 - q;
+    // The frame and the dimensions draw in after the first flip and fade before the second.
+    const out = 1 - ease(seg(q, 0.62, 0.7));
+    frameRect.style.strokeDashoffset = 1 - ease(seg(q, 0.2, 0.36));
+    frameRect.style.stroke = line;
+    frameRect.parentNode.style.opacity = onPaper ? out : 0;
+    if (car.dimG) {
+      car.dimG.style.opacity = onPaper ? out : 0;
+      car.dimLines.forEach((l, i) => {
+        const p = ease(seg(q, 0.26 + i * 0.025, 0.38 + i * 0.025));
+        if (l.classList.contains("cl")) l.style.opacity = p;
+        else l.style.strokeDashoffset = 1 - p;
       });
-      sideCar.dimTexts.forEach((e, i) => (e.style.opacity = seg(p, 0.5 + i * 0.03, 0.56 + i * 0.03)));
+      car.dimTexts.forEach((e, i) => (e.style.opacity = seg(q, 0.34 + i * 0.02, 0.4 + i * 0.02)));
     }
 
     // The words.
     const show = (e, a, b) => {
-      const q = ease(seg(p, a, b));
-      e.style.opacity = q;
-      e.style.transform = `translate3d(0, ${(1 - q) * 18}px, 0)`;
+      const p = ease(seg(q, a, b)) * out;
+      e.style.opacity = onPaper ? p : 0;
+      e.style.transform = `translate3d(0, ${(1 - ease(seg(q, a, b))) * 18}px, 0)`;
     };
-    show(hello, 0.46, 0.56);
-    show(tag, 0.52, 0.58);
-    notes.forEach((li, i) => show(li, 0.54 + i * 0.025, 0.62 + i * 0.025));
-    show(block, 0.6, 0.68);
-
-    // Then the whole sheet fades back to black for the projects.
-    about.style.opacity = 1 - ease(seg(p, 0.88, 0.985));
+    show(hello, 0.24, 0.36);
+    show(tag, 0.3, 0.38);
+    notes.forEach((li, i) => show(li, 0.31 + i * 0.022, 0.4 + i * 0.022));
+    show(block, 0.38, 0.46);
   }
 
   /* ---------- Scroll-driven scenes ---------- */
@@ -355,8 +378,21 @@
   function scene(sc) {
     const car = sc.car, N = sc.N;
     if (!sc.st || !car.cams) return;
-    const seg = sc.st.progress * (N + 2);
-    draw(car, ease(clamp(seg / 0.85)));
+    const seg = sc.st.progress * (N + 2 + sc.pre) - sc.pre;
+    if (seg < 0) {
+      sc.lastSeg = seg;
+      introAt(1 + seg / sc.pre, car.cams[0]);
+      sc.head.classList.remove("in");
+      sc.rail.classList.remove("in");
+      sc.pin.style.setProperty("--shade", 0);
+      showStep(sc, -1);
+      lens(car, 0, 0, 0);
+      sc.leader.style.opacity = 0;
+      return;
+    }
+    if (sc.pre && !(sc.lastSeg >= 0)) introAt(1, car.cams[0]);
+    sc.lastSeg = seg;
+    if (!sc.pre) draw(car, ease(clamp(seg / 0.85)));
     sc.head.classList.toggle("in", seg > 0.12);
     sc.rail.classList.toggle("in", seg > 0.6 && seg < N + 1.35);
 
@@ -406,27 +442,14 @@
     last = now;
     const v = lenis ? lenis.velocity : 0;
 
-    // Intro: the first car's wheels roll steadily, then the sheet's.
-    const ip = introST ? introST.progress : 0;
-    if (ip < 1) {
-      introAt(ip);
-      if (heroCar.vbW) {
-        heroCar.angle += heroCar.spin * dt * (3.2 + Math.abs(v) * 0.08) * clamp(intro.p * 1.5);
-        turn(heroCar, heroCar.angle);
-      }
-      if (sideCar.vbW) {
-        sideCar.angle += sideCar.spin * dt * (1.4 + Math.abs(v) * 0.06);
-        turn(sideCar, sideCar.angle);
-      }
-    }
-
-    // Project cars: wheels roll with the scroll, like driving.
+    // Cars on screen: wheels roll steadily, and faster with the scroll, like driving.
     for (const sc of scenes) {
       const r = sc.pin.getBoundingClientRect();
       if (r.bottom < 0 || r.top > innerHeight) continue;
       scene(sc);
-      sc.car.angle += sc.car.spin * dt * (0.5 + v * 0.06);
-      turn(sc.car, sc.car.angle);
+      const car = sc.car, wake = sc.pre ? clamp(intro.p * 1.5) : 1;
+      car.angle += car.spin * dt * (sc.pre ? 2.4 : 0.6) * wake + car.spin * dt * v * 0.06;
+      turn(car, car.angle);
     }
   }
 
@@ -465,21 +488,44 @@
     addEventListener("touchend", () => (ty = null), { passive: true });
   }
 
+  /* ---------- Email: a small box with the address and a copy button ---------- */
+  const mailBtn = document.querySelector(".mailbtn"), pop = document.getElementById("mailpop");
+  const setPop = (open) => { pop.hidden = !open; mailBtn.setAttribute("aria-expanded", String(open)); };
+  mailBtn.addEventListener("click", (e) => { e.stopPropagation(); setPop(pop.hidden); });
+  addEventListener("click", (e) => { if (!pop.hidden && !pop.contains(e.target)) setPop(false); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape") setPop(false); });
+  for (const b of document.querySelectorAll("[data-copy]")) {
+    const label = b.classList.contains("row") ? b.querySelector(".go-copy") : b;
+    b.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const text = b.dataset.copy;
+      try { await navigator.clipboard.writeText(text); }
+      catch {
+        const t = document.createElement("textarea");
+        t.value = text; document.body.appendChild(t); t.select();
+        document.execCommand("copy"); t.remove();
+      }
+      label.textContent = "Copied";
+      clearTimeout(b.reset);
+      b.reset = setTimeout(() => (label.textContent = "Copy"), 1600);
+    });
+  }
+
   /* ---------- Start ---------- */
   // The first car starts as soon as it and the fonts are in; the rest load behind it.
   const fonts = document.fonts ? document.fonts.ready : Promise.resolve();
-  const first = loadCar(heroCar);
-  Promise.all([first, fonts]).then(() => {
+  const firstCar = loadCar(heroCar);
+  Promise.all([firstCar, fonts]).then(() => {
     layout();
     if (still) return;
-    introST = ScrollTrigger.create({ trigger: introSec, start: "top top", end: "bottom bottom" });
+    first.st = ScrollTrigger.create({ trigger: first.sec, start: "top top", end: "bottom bottom" });
     gsap.ticker.add(frame);
     heroIntro();
   });
-  Promise.all([first, loadCar(sideCar), ...scenes.map((s) => loadCar(s.car))]).then(() => {
+  Promise.all([firstCar, ...scenes.filter((s) => !s.pre).map((s) => loadCar(s.car))]).then(() => {
     layout();
-    if (still) { draw(sideCar, 1); return; }
-    for (const sc of scenes) sc.st = ScrollTrigger.create({ trigger: sc.sec, start: "top top", end: "bottom bottom" });
+    if (still) return;
+    for (const sc of scenes) if (!sc.st) sc.st = ScrollTrigger.create({ trigger: sc.sec, start: "top top", end: "bottom bottom" });
     gsap.from(".contact h2, .contact li", { y: 40, opacity: 0, duration: 1.2, stagger: 0.08, ease: "expo.out", scrollTrigger: { trigger: ".contact", start: "top 70%" } });
     gsap.from(".last h2", { yPercent: 30, opacity: 0, duration: 1.6, ease: "expo.out", scrollTrigger: { trigger: ".last", start: "top 60%" } });
     ScrollTrigger.refresh();

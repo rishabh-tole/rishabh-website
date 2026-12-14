@@ -1,6 +1,6 @@
 # Assets
 
-The car drawings are traced from photos with `tools/trace_car.py` (adapted from sobl's tracer). Each car has:
+The car drawings are traced from photos with `tools/trace_car.py`: L0 smoothing flattens reflections, Canny finds the edges, and short or low-contrast strokes are dropped. Wheels are not traced; the page draws them (`data-rim`) so they can roll. Each car has:
 
 - `<name>.svg`: the line drawing, one path per line, outline first then longest first (the page draws them in that order)
 - `<name>.webp`: the car in grayscale on black, shown inside the lens
@@ -8,8 +8,6 @@ The car drawings are traced from photos with `tools/trace_car.py` (adapted from 
 | File | Photo | Author | License |
 |---|---|---|---|
 | `cars/911-front.*` | [2025 Porsche 992 Turbo S coupes IAA 2025 DSC 1835](https://commons.wikimedia.org/wiki/File:2025_Porsche_992_Turbo_S_coupes_IAA_2025_DSC_1835.jpg) | Alexander-93 | CC BY-SA 4.0 |
-| `cars/911-side.*` | [2025 Porsche 992 Turbo S coupes IAA 2025 DSC 1836](https://commons.wikimedia.org/wiki/File:2025_Porsche_992_Turbo_S_coupes_IAA_2025_DSC_1836.jpg) | Alexander-93 | CC BY-SA 4.0 |
-| `cars/911-rear.*` | [2025 Porsche 992 Turbo S coupes IAA 2025 DSC 1840](https://commons.wikimedia.org/wiki/File:2025_Porsche_992_Turbo_S_coupes_IAA_2025_DSC_1840.jpg) | Alexander-93 | CC BY-SA 4.0 |
 | `cars/918-side.*` | [918 side (14374138534)](https://commons.wikimedia.org/wiki/File:918_side_(14374138534).jpg) | Ben | CC BY-SA 2.0 |
 | `cars/carreragt.*` | [Porsche Carrera GT (47171)](https://commons.wikimedia.org/wiki/File:Porsche_Carrera_GT_(47171).jpg) | Calreyn88 | CC BY-SA 4.0 |
 | `cars/gt3rs.*` | [2023 Porsche 992 GT3 RS SCD 24](https://commons.wikimedia.org/wiki/File:2023_Porsche_992_GT3_RS_SCD_24.jpg) | MrWalkr | CC BY-SA 4.0 |
@@ -20,4 +18,5 @@ The car drawings are traced from photos with `tools/trace_car.py` (adapted from 
 The drawings and cutouts are adaptations, so they carry the same licenses. Number plates in the Taycan and Dakar photos were blanked before tracing (the optional boxes argument). These credits live here rather than on the page. Tracing used the 3840px versions of each photo; the lens images are kept up to 3200px wide.
 
 To add a car: cut it out with rembg (`rembg i -m isnet-general-use -om photo.jpg mask.png`), then run
-`python tools/trace_car.py photo.jpg mask.png <name> [x0,y0,x1,y1 ...]`, then add its `data-wheels` ellipses (`[cx, cy, rx, ry, degrees]` in drawing units) so the rims turn.
+`python tools/trace_car.py photo.jpg mask.png <name> --wheels '[[cx, cy, rx, ry, deg], ...]' [--erase '[[x0, y0, x1, y1], ...]'] [x0,y0,x1,y1 ...]`.
+The wheel ellipses are the rims, in drawing units; put the same list in the page's `data-wheels`, and the spoke pattern in `data-rim` (`"<spokes> single|y <hub width> <rim width>"` or `"hubcap"`). `--erase` drops strokes inside boxes (reflections in glass, stickers); the plain boxes blank number plates before tracing.
