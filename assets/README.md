@@ -20,3 +20,13 @@ The drawings and cutouts are adaptations, so they carry the same licenses. Numbe
 To add a car: cut it out with rembg (`rembg i -m isnet-general-use -om photo.jpg mask.png`), then run
 `python tools/trace_car.py photo.jpg mask.png <name> --wheels '[[cx, cy, rx, ry, deg], ...]' [--erase '[[x0, y0, x1, y1], ...]'] [x0,y0,x1,y1 ...]`.
 The wheel ellipses are the rims, in drawing units; put the same list in the page's `data-wheels`, and the spoke pattern in `data-rim` (`"<spokes> single|y <hub width> <rim width>"` or `"hubcap"`). `--erase` drops strokes inside boxes (reflections in glass, stickers); the plain boxes blank number plates before tracing.
+
+## Detailed sketch (911-front)
+
+`tools/sketch_car.py spec.json photo.png mask.png name` mixes two layers:
+hand-placed structure curves from `tools/cars/<name>.json`, snapped to the
+photo's edges (class `s`), and fine detail from an XDoG filter run on an
+L0-smoothed photo, skeletonised, linked and smoothed (class `d`). Inside the
+rims it uses a flow-based DoG (`tools/fdog.py`) instead, which draws straighter
+spokes, and writes those strokes to `<name>.wheels.json` so they turn.
+`quiet` boxes in the spec keep only long strokes in busy areas like lamps and glass.
