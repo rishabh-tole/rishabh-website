@@ -8,306 +8,105 @@
   <link rel="icon" href="favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="vendor/lenis/lenis.css">
-  <link rel="stylesheet" href="css/garage.css">
+  <link rel="stylesheet" href="css/drive.css">
+  <link rel="preload" href="assets/cars/911-turbo-s.glb" as="fetch" crossorigin>
   <script>
-    // Valet mode is decided before first paint so the page never flashes.
-    if (localStorage.getItem("valet") === "on") document.documentElement.classList.add("valet");
+    // Valet mode (plain, fast version) is decided before first paint.
+    (function () {
+      var v = localStorage.getItem("valet");
+      var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (v === "on" || (v === null && reduced)) document.documentElement.classList.add("valet");
+    })();
+  </script>
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
   </script>
 </head>
 <body>
-  <a class="skip" href="#lineup">Skip to projects</a>
+  <a class="skip" href="#content">Skip to content</a>
+
+  <canvas id="scene" aria-hidden="true"></canvas>
+
+  <!-- Labels that ride along with the car parts -->
+  <div id="tags" aria-hidden="true">
+    <svg class="leaders"></svg>
+  </div>
+
+  <!-- CAD drawing annotations, shown during the SOLIDWORKS transition -->
+  <div id="drawing" aria-hidden="true">
+    <svg class="dims"></svg>
+    <table class="drawing-block">
+      <tr><th>Part</th><td>911 Turbo S (992)</td></tr>
+      <tr><th>View</th><td>Side elevation</td></tr>
+      <tr><th>Drawn by</th><td>An agent, not a person</td></tr>
+    </table>
+  </div>
+
+  <div id="loader" role="status">
+    <p class="loader-name">Rishabh Tole</p>
+    <div class="loader-bar"><span></span></div>
+    <p class="loader-note">Warming up the engine</p>
+  </div>
 
   <header class="topbar">
     <a class="brand" href="#top">Rishabh Tole</a>
-    <nav aria-label="Sections">
-      <a href="#lineup">Lineup</a>
-      <a href="#garage">Garage</a>
-      <a href="#route">Route</a>
-      <a href="#radio">Radio</a>
-      <a href="#keys">Keys</a>
-    </nav>
     <button class="valet-toggle" type="button" aria-pressed="false">
-      <span class="valet-on">Valet mode</span>
-      <span class="valet-off">Back to the drive</span>
+      <span class="when-drive">Valet mode</span>
+      <span class="when-valet">Take the drive</span>
     </button>
   </header>
 
-  <main>
-    <!-- ============ HERO ============ -->
-    <section class="hero sheet-like" id="top">
-      <div class="frame">
-        <div class="hero-copy">
-          <h1 class="hero-name">Rishabh Tole</h1>
-          <p class="hero-line">I build AI that has to work in the physical world: drones, hands, CAD, storm drains. Studying artificial intelligence at Penn, class of 2028.</p>
-          <p class="hero-hint" aria-hidden="true">Scroll to start the engine</p>
-        </div>
-        <div class="stage hero-stage" aria-hidden="true">
-          <svg viewBox="0 -170 1000 590" class="drawing" id="hero-svg"></svg>
-        </div>
-        <aside class="legend" aria-label="How to read the drawings">
-          <h2>How to read these drawings</h2>
-          <p>Every project is a car. Scroll and it comes apart, and each part tells you one thing about the project.</p>
-          <dl>
-            <div><dt>Body</dt><dd>the story</dd></div>
-            <div><dt>Engine</dt><dd>the core tech</dd></div>
-            <div><dt>Chassis</dt><dd>how it's built</dd></div>
-            <div><dt>Dashboard</dt><dd>the results</dd></div>
-            <div><dt>Wheels</dt><dd>where it met the road</dd></div>
-            <div><dt>Plate</dt><dd>name and links</dd></div>
-          </dl>
-        </aside>
-      </div>
-    </section>
-
-    <!-- ============ LINEUP ============ -->
-    <div id="lineup" class="lineup">
-
-      <section class="sheet" id="solidworks" data-car="coupe" data-plate="FD04" data-fx="drafting" aria-labelledby="solidworks-h">
-        <div class="frame">
-          <div class="sheet-copy">
-            <h2 id="solidworks-h">Generative drawings</h2>
-            <ul class="spec">
-              <li data-part="body"><b>Body</b> Engineers spend hours turning 3D models into 2D manufacturing drawings. I built a system that drafts them on its own.</li>
-              <li data-part="engine"><b>Engine</b> An agentic reasoning loop over the SOLIDWORKS API that reads a part's B-Rep geometry and decides which views, sections and dimensions it needs.</li>
-              <li data-part="chassis"><b>Chassis</b> A heavyweight section-view teacher (ray tracing, tessellation, B-Rep intersections, coverage scoring), distilled into a PyTorch graph transformer trained on ABC and MFTRCAD.</li>
-              <li data-part="dash"><b>Dashboard</b> 93% top-5 accuracy. 75% fewer views than the legacy algorithm. Inference down from 30–50 s to 300 ms, or 150 ms quantized, at 94% of the teacher's accuracy.</li>
-              <li data-part="wheels"><b>Wheels</b> Ships in the SOLIDWORKS FD04 release, with an automatic datum-selection algorithm alongside it. I'm the sole inventor on the filed patent.</li>
-              <li data-part="plate"><b>Plate</b> Company IP, so there's no public code.</li>
-            </ul>
-          </div>
-          <div class="stage" aria-hidden="true"><svg viewBox="0 -170 1000 590" class="drawing"></svg></div>
-          <table class="title-block">
-            <tr><th scope="row">Role</th><td>AI Research Intern</td></tr>
-            <tr><th scope="row">Where</th><td>SOLIDWORKS, Dassault Systèmes, Waltham MA</td></tr>
-            <tr><th scope="row">When</th><td>May to Aug 2026</td></tr>
-            <tr><th scope="row">Sheet</th><td>1 of 5</td></tr>
-          </table>
-        </div>
+  <main id="content">
+    <!-- The scroll track. Copy is pinned over the scene and faded in by the timeline. -->
+    <div id="story">
+      <section class="copy hero-copy" id="top" aria-labelledby="hero-h">
+        <h1 id="hero-h">Rishabh Tole</h1>
+        <p>I build AI that has to work in the physical world: drones, hands, CAD, storm drains. Studying artificial intelligence at Penn, class of 2028.</p>
+        <p class="hint" aria-hidden="true">Scroll to pull over</p>
       </section>
 
-      <section class="sheet" id="grasp" data-car="supercar" data-plate="EVENTS" data-fx="events" aria-labelledby="grasp-h">
-        <div class="frame">
-          <div class="sheet-copy">
-            <h2 id="grasp-h">Event-camera hand tracking</h2>
-            <ul class="spec">
-              <li data-part="body"><b>Body</b> Hands move fast and hide behind whatever they're holding. Normal cameras blur. Event cameras only report what changed, microseconds apart.</li>
-              <li data-part="engine"><b>Engine</b> Models that estimate hand and object pose from a single event-camera stream during fast manipulation.</li>
-              <li data-part="chassis"><b>Chassis</b> A 4-camera capture rig that generates ground-truth labels, feeding RVT-style event models.</li>
-              <li data-part="dash"><b>Dashboard</b> Pose estimates that hold steady across occluded frames.</li>
-              <li data-part="wheels"><b>Wheels</b> Manuscript in progress, targeting NeurIPS.</li>
-              <li data-part="plate"><b>Plate</b> Perception Group, GRASP Lab, under Prof. Kostas Daniilidis.</li>
-            </ul>
-          </div>
-          <div class="stage" aria-hidden="true"><svg viewBox="0 -170 1000 590" class="drawing"></svg></div>
-          <table class="title-block">
-            <tr><th scope="row">Role</th><td>Researcher</td></tr>
-            <tr><th scope="row">Where</th><td>GRASP Lab, University of Pennsylvania</td></tr>
-            <tr><th scope="row">When</th><td>Jan 2026 to now</td></tr>
-            <tr><th scope="row">Sheet</th><td>2 of 5</td></tr>
-          </table>
-        </div>
+      <section class="copy panel" id="solidworks" aria-labelledby="sw-h">
+        <p class="stop">First stop</p>
+        <h2 id="sw-h">Generative drawings</h2>
+        <p class="meta">AI Research Intern at SOLIDWORKS, Dassault Systèmes. Waltham, MA, May to Aug 2026.</p>
+        <ol class="spec">
+          <li data-step="1"><b>Body: the story</b> Engineers spend hours turning 3D models into 2D manufacturing drawings. I built a system that drafts them on its own.</li>
+          <li data-step="2"><b>Engine: the core tech</b> An agentic reasoning loop over the SOLIDWORKS API that reads a part's B-Rep geometry and decides which views, sections and dimensions it needs.</li>
+          <li data-step="3"><b>Chassis: how it's built</b> A heavyweight section-view teacher (ray tracing, tessellation, B-Rep intersections, coverage scoring), distilled into a PyTorch graph transformer trained on ABC and MFTRCAD.</li>
+          <li data-step="4"><b>Lights: the results</b> 93% top-5 accuracy. 75% fewer views than the legacy algorithm. Inference down from 30–50 s to 300 ms, or 150 ms quantized, at 94% of the teacher's accuracy.</li>
+          <li data-step="5"><b>Wheels: where it met the road</b> Ships in the SOLIDWORKS FD04 release, with an automatic datum-selection algorithm alongside it. I'm the sole inventor on the filed patent.</li>
+          <li data-step="6"><b>Plate: name and links</b> Company IP, so there's no public code.</li>
+          <li data-step="7" class="spec-drawing"><b>The drawing</b> Every line on this sheet came from the car's geometry, not a hand. That's the job my system does for any part.</li>
+        </ol>
       </section>
 
-      <section class="sheet" id="wpi" data-car="rally" data-plate="PINHOLE" data-fx="pinhole" aria-labelledby="wpi-h">
-        <div class="frame">
-          <div class="sheet-copy">
-            <h2 id="wpi-h">Lensless drone navigation</h2>
-            <ul class="spec">
-              <li data-part="body"><b>Body</b> Lenses are heavy. A multi-pinhole mask weighs almost nothing, but it turns the image into overlapping copies. Could a drone still see depth through it?</li>
-              <li data-part="engine"><b>Engine</b> UNet CNNs, Vision Transformers and diffusion models with physics-inspired priors, trained on 15k images I collected.</li>
-              <li data-part="chassis"><b>Chassis</b> A perception-to-control pipeline running onboard, built across 3 hardware revisions.</li>
-              <li data-part="dash"><b>Dashboard</b> 30% lower error. TensorRT took inference on a Jetson Nano from 8 to 30 FPS.</li>
-              <li data-part="wheels"><b>Wheels</b> The first autonomous obstacle navigation with a multi-pinhole lensless depth setup. Paper submitted to IEEE RA-L, equal contribution.</li>
-              <li data-part="plate"><b>Plate</b> Perception and Autonomous Robotics (PeAR) Lab, WPI.</li>
-            </ul>
-          </div>
-          <div class="stage" aria-hidden="true"><svg viewBox="0 -170 1000 590" class="drawing"></svg></div>
-          <table class="title-block">
-            <tr><th scope="row">Role</th><td>Robotics Perception Researcher</td></tr>
-            <tr><th scope="row">Where</th><td>Worcester Polytechnic Institute</td></tr>
-            <tr><th scope="row">When</th><td>May to Sep 2025</td></tr>
-            <tr><th scope="row">Sheet</th><td>3 of 5</td></tr>
-          </table>
-        </div>
-      </section>
-
-      <section class="sheet" id="pingin" data-car="bus" data-plate="PINGIN" data-fx="riders" aria-labelledby="pingin-h">
-        <div class="frame">
-          <div class="sheet-copy">
-            <h2 id="pingin-h">Pingin: AI college advising</h2>
-            <ul class="spec">
-              <li data-part="body"><b>Body</b> College advice is expensive and generic. Pingin matches students with mentors who were in their shoes a year or two ago, plus AI help with essays and research.</li>
-              <li data-part="engine"><b>Engine</b> An agentic advising platform: Python, FastAPI, RAG pipelines and multi-agent orchestration.</li>
-              <li data-part="chassis"><b>Chassis</b> Evaluation loops and analytics for recommendation quality, and a pipeline that finds professors and research openings near each student.</li>
-              <li data-part="dash"><b>Dashboard</b> 10k+ daily retrievals and 1,000+ active users.</li>
-              <li data-part="wheels"><b>Wheels</b> Helped secure $50K in seed funding.</li>
-              <li data-part="plate"><b>Plate</b> <a href="projects/pingin.html">Read the full write-up</a></li>
-            </ul>
-          </div>
-          <div class="stage" aria-hidden="true"><svg viewBox="0 -170 1000 590" class="drawing"></svg></div>
-          <table class="title-block">
-            <tr><th scope="row">Role</th><td>Founding AI Engineer</td></tr>
-            <tr><th scope="row">Where</th><td>Pingin, Philadelphia</td></tr>
-            <tr><th scope="row">When</th><td>Nov 2025 to Aug 2026</td></tr>
-            <tr><th scope="row">Sheet</th><td>4 of 5</td></tr>
-          </table>
-        </div>
-      </section>
-
-      <section class="sheet" id="sedlev" data-car="truck" data-plate="SEDLEV" data-fx="drain" aria-labelledby="sedlev-h">
-        <div class="frame">
-          <div class="sheet-copy">
-            <h2 id="sedlev-h">SedLev: storm-drain sensing</h2>
-            <ul class="spec">
-              <li data-part="body"><b>Body</b> Clogged storm drains flood streets and wash pollution into rivers. Towns clean them on a schedule, not when they're actually full.</li>
-              <li data-part="engine"><b>Engine</b> A laser distance sensor that measures sediment height without touching the water.</li>
-              <li data-part="chassis"><b>Chassis</b> Embedded sensing in Python with a parts cost of about $50, built to sit inside a catch basin.</li>
-              <li data-part="dash"><b>Dashboard</b> Field-validated and presented to 20+ towns.</li>
-              <li data-part="wheels"><b>Wheels</b> 5+ letters of intent to buy or pilot, and a pilot approved by my town. It started as a FIRST Lego League project.</li>
-              <li data-part="plate"><b>Plate</b> <a href="projects/sedlev.html">Read the full write-up</a></li>
-            </ul>
-          </div>
-          <div class="stage" aria-hidden="true"><svg viewBox="0 -170 1000 590" class="drawing"></svg></div>
-          <table class="title-block">
-            <tr><th scope="row">Role</th><td>Founder</td></tr>
-            <tr><th scope="row">Where</th><td>Massachusetts</td></tr>
-            <tr><th scope="row">When</th><td>2019 to 2025</td></tr>
-            <tr><th scope="row">Sheet</th><td>5 of 5</td></tr>
-          </table>
-        </div>
+      <section class="copy next-copy" aria-labelledby="next-h">
+        <h2 id="next-h">Next stop: GRASP Lab</h2>
+        <p>The road keeps going. Event-camera hand tracking, lensless drones, Pingin and SedLev are being built into the drive now.</p>
+        <p><a href="old-index.html">See every project on the previous site</a></p>
       </section>
     </div>
 
-    <!-- ============ GARAGE ============ -->
-    <section class="garage" id="garage" aria-labelledby="garage-h">
-      <div class="section-head">
-        <h2 id="garage-h">The garage</h2>
-        <p>Smaller builds, side projects and things I made for myself. Hover or tap a bay to lift the car.</p>
-      </div>
-      <div class="bays">
-        <article class="bay" tabindex="0" data-car="hatch" data-fx="slots">
-          <svg viewBox="150 60 700 300" class="bay-svg" aria-hidden="true"></svg>
-          <h3>Tiny Slot-BERT</h3>
-          <p>Object-centric video learning with Slot Attention and a temporal transformer. 50% smaller model and 2× faster convergence on 50k+ MOVi frames.</p>
-          <p class="bay-links"><a href="https://github.com/rishabh-tole/tiny-slot-bert">Code on GitHub</a> <a href="projects/slotbert.html">Write-up</a></p>
-        </article>
-        <article class="bay" tabindex="0" data-car="classic" data-fx="pins">
-          <svg viewBox="150 60 700 300" class="bay-svg" aria-hidden="true"></svg>
-          <h3>MapPin'</h3>
-          <p>A pin display driven by helical servos that turns 2D maps into 3D terrain you can touch, for people with dyslexia and people who are visually impaired. Reviewed by a dyslexia specialist.</p>
-          <p class="bay-links"><a href="projects/mappin.html">Write-up</a></p>
-        </article>
-        <article class="bay" tabindex="0" data-car="convoy" data-fx="convoy">
-          <svg viewBox="150 60 700 300" class="bay-svg" aria-hidden="true"></svg>
-          <h3>Agent Mesh</h3>
-          <p>A private execution layer for AI agents across a team's own machines and robots. The idea: bring the agent to the data. Parked for now.</p>
-        </article>
-        <article class="bay" tabindex="0" data-car="pod" data-fx="always-on">
-          <svg viewBox="150 60 700 300" class="bay-svg" aria-hidden="true"></svg>
-          <h3>Rishabh Agents</h3>
-          <p>My own agents on my own machines: a FastAPI hub with a scheduler, memory and an audit log, plus one agent runtime per device over Tailscale. Always on.</p>
-        </article>
-        <article class="bay" tabindex="0" data-car="kart" data-fx="tools">
-          <svg viewBox="150 60 700 300" class="bay-svg" aria-hidden="true"></svg>
-          <h3>rishabh-tools</h3>
-          <p>Things I built for my own Mac: a tiling window manager, a drag-and-drop file converter, and a lock-in mode that blurs distracting apps.</p>
-          <p class="bay-links"><a href="https://github.com/rishabh-tole">GitHub</a></p>
-        </article>
-        <article class="bay" tabindex="0" data-car="quads" data-fx="fleet">
-          <svg viewBox="150 60 700 300" class="bay-svg" aria-hidden="true"></svg>
-          <h3>Penn Aerial Robotics</h3>
-          <p>Planning for a 4-quadrotor fleet in the IARC competition: A* path planning and ROS/PX4 mission logic, tested in 120+ simulations and 20+ flights.</p>
-        </article>
-      </div>
-    </section>
-
-    <!-- ============ ROUTE ============ -->
-    <section class="route" id="route" aria-labelledby="route-h">
-      <div class="section-head">
-        <h2 id="route-h">The route so far</h2>
-        <p>Where I've been, in order.</p>
-      </div>
-      <div class="route-map">
-        <svg class="road" aria-hidden="true"></svg>
-        <ol class="stops">
-          <li><h3>Tech Tigers robotics</h3><p class="when">3rd grade to 2025</p><p>FIRST Lego League, then lead programmer for FTC 19411. Massachusetts state champions four years running, three trips to Worlds.</p></li>
-          <li><h3>Breeze Travel</h3><p class="when">Summer 2024, software engineering intern</p><p>Redesigned the product to move the company from consumers to travel agencies, and built features for those business clients.</p></li>
-          <li><h3>Ekal Vidyalaya</h3><p class="when">Youth leader for New England, through 2025</p><p>Started the Sa Re Ta Re vocal competition. Raised about $24k for 66 village schools, around 2,000 students.</p></li>
-          <li><h3>PeAR Lab, WPI</h3><p class="when">May to Sep 2025</p><p>Lensless depth perception for drones. <a href="#wpi">See sheet 3</a></p></li>
-          <li><h3>University of Pennsylvania</h3><p class="when">Fall 2025 to May 2028</p><p>B.S.E. in Artificial Intelligence, minor in Mathematics.</p></li>
-          <li><h3>Penn Aerial Robotics</h3><p class="when">Aug 2025 to May 2026</p><p>Fleet planning for IARC. <a href="#garage">In the garage</a></p></li>
-          <li><h3>Pingin</h3><p class="when">Nov 2025 to Aug 2026</p><p>Founding AI engineer. <a href="#pingin">See sheet 4</a></p></li>
-          <li><h3>GRASP Lab</h3><p class="when">Jan 2026 to now</p><p>Event-camera hand tracking. <a href="#grasp">See sheet 2</a></p></li>
-          <li><h3>SOLIDWORKS</h3><p class="when">May to Aug 2026</p><p>Generative drawings and a patent. <a href="#solidworks">See sheet 1</a></p></li>
-          <li class="next-exit"><h3>Next exit: Palantir</h3><p class="when">Summer 2027, New York</p><p>Incoming Forward Deployed Software Engineer intern.</p></li>
-        </ol>
-      </div>
-    </section>
-
-    <!-- ============ RADIO ============ -->
-    <section class="radio" id="radio" aria-labelledby="radio-h">
-      <div class="section-head">
-        <h2 id="radio-h">The radio</h2>
-        <p>Music has been the other half of my life since I was four.</p>
-      </div>
-      <div class="stereo">
-        <div class="stereo-display" aria-live="polite">
-          <div class="station is-on" id="st-1" role="tabpanel" aria-labelledby="btn-1">
-            <img src="images/music/penn_masala.jpg" alt="Penn Masala performing on stage" loading="lazy">
-            <div><p class="freq">88.1</p><h3>Penn Masala</h3><p>I sing with the world's first South Asian a cappella group. We've performed at the White House and the Olympics, and rehearse about 20 hours a week.</p></div>
-          </div>
-          <div class="station" id="st-2" role="tabpanel" aria-labelledby="btn-2" hidden>
-            <img src="images/music/hindustani_classical.jpg" alt="Rishabh performing Hindustani classical vocals" loading="lazy">
-            <div><p class="freq">92.4</p><h3>Hindustani classical</h3><p>13+ years of training under Smt. Swati Panda, ending in a 2.5-hour solo debut concert in 2023.</p></div>
-          </div>
-          <div class="station" id="st-3" role="tabpanel" aria-labelledby="btn-3" hidden>
-            <img src="images/music/dholi_beats.jpg" alt="Rishabh playing dhol at an event" loading="lazy">
-            <div><p class="freq">97.9</p><h3>Dholi Beats</h3><p>My dhol business, playing weddings and events. I also built an amplifier for the dhol.</p></div>
-          </div>
-          <div class="station" id="st-4" role="tabpanel" aria-labelledby="btn-4" hidden>
-            <svg class="staff" viewBox="0 0 320 150" aria-hidden="true"></svg>
-            <div><p class="freq">104.5</p><h3>Masala auto-arrange</h3><p>A tool that turns a two-song mashup plan into a four-part a cappella arrangement in MuseScore. Its voicings come from 1,479 chords mined from 12 of my own arrangements.</p></div>
-          </div>
-        </div>
-        <div class="presets" role="tablist" aria-label="Stations">
-          <button id="btn-1" role="tab" aria-selected="true" aria-controls="st-1">1 <span>Masala</span></button>
-          <button id="btn-2" role="tab" aria-selected="false" aria-controls="st-2">2 <span>Classical</span></button>
-          <button id="btn-3" role="tab" aria-selected="false" aria-controls="st-3">3 <span>Dhol</span></button>
-          <button id="btn-4" role="tab" aria-selected="false" aria-controls="st-4">4 <span>Arranger</span></button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ KEYS ============ -->
-    <section class="keys" id="keys" aria-labelledby="keys-h">
-      <div class="fob" aria-hidden="true">
-        <span class="fob-led"></span>
-      </div>
-      <div class="keys-copy">
-        <h2 id="keys-h">Take it for a drive</h2>
-        <p>Working on robots, perception or agents that have to work in the real world? I'd like to hear about it.</p>
-        <ul class="key-buttons">
-          <li><a href="mailto:rishabhtole@gmail.com">Email me</a></li>
-          <li><a href="https://github.com/rishabh-tole">GitHub</a></li>
-          <li><a href="Rishabh_Resume.pdf">Resume (PDF)</a></li>
-        </ul>
-      </div>
+    <section class="keys" aria-labelledby="keys-h">
+      <h2 id="keys-h">Take it for a drive</h2>
+      <p>Working on robots, perception or agents that have to work in the real world? I'd like to hear about it.</p>
+      <ul>
+        <li><a href="mailto:rishabhtole@gmail.com">Email me</a></li>
+        <li><a href="https://github.com/rishabh-tole">GitHub</a></li>
+        <li><a href="Rishabh_Resume.pdf">Resume (PDF)</a></li>
+      </ul>
     </section>
   </main>
 
-  <footer class="foot">
-    <p>Drawn by hand in SVG. No cars were harmed.</p>
+  <footer class="credits">
+    <p>3D model: <a href="https://sketchfab.com/3d-models/porsche-911-turbo-s-992-b364d1710bc24c76ac0c613fbbaea8f0">"Porsche 911 Turbo S 992"</a> by <a href="https://sketchfab.com/Streetsraker">S.K.</a>, licensed under <a href="http://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, with materials, an engine and a chassis added. Mountain pass: <a href="https://polyhaven.com/a/orbita">Orbita</a> from Poly Haven, CC0. Not affiliated with Porsche.</p>
   </footer>
 
   <script src="vendor/lenis/lenis.min.js"></script>
   <script src="vendor/gsap/gsap.min.js"></script>
   <script src="vendor/gsap/ScrollTrigger.min.js"></script>
-  <script src="vendor/gsap/DrawSVGPlugin.min.js"></script>
-  <script src="vendor/gsap/MotionPathPlugin.min.js"></script>
-  <script src="vendor/gsap/SplitText.min.js"></script>
-  <script src="js/cars.js"></script>
-  <script src="js/garage.js"></script>
+  <script type="module" src="js/drive/main.js"></script>
 </body>
 </html>

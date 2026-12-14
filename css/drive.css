@@ -1,0 +1,131 @@
+/* The drive: a real car on a real mountain pass.
+   Accent is the 911 Turbo S caliper yellow. */
+
+:root {
+  --ink: #f3f1ec;
+  --ink-dim: rgba(243, 241, 236, 0.66);
+  --glass: rgba(14, 16, 18, 0.52);
+  --glass-edge: rgba(255, 255, 255, 0.12);
+  --caliper: #f0c419;
+  --paper-ink: #16181b;
+  --font: "Archivo", system-ui, sans-serif;
+  --pad: clamp(18px, 3.2vw, 48px);
+}
+
+* { box-sizing: border-box; }
+html { background: #0c0d0e; }
+body { margin: 0; color: var(--ink); font: 400 1.0625rem/1.55 var(--font); font-stretch: 100%; -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration-color: var(--caliper); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+:focus-visible { outline: 2px solid var(--caliper); outline-offset: 3px; }
+h1, h2 { margin: 0; font-weight: 750; font-stretch: 125%; letter-spacing: -0.01em; line-height: 1; }
+
+.skip { position: absolute; left: -999px; top: 8px; z-index: 100; background: var(--ink); color: #000; padding: 8px 12px; }
+.skip:focus { left: 8px; }
+
+/* ---------- Scene layers ---------- */
+#scene { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100lvh; display: block; z-index: 0; }
+#tags, #drawing { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
+#tags .leaders, #drawing .dims { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.tag {
+  position: absolute; left: 0; top: 0; white-space: nowrap;
+  font: 600 0.95rem var(--font); font-stretch: 110%;
+  padding: 7px 12px; border-radius: 999px;
+  background: rgba(10, 11, 12, 0.72); border: 1px solid var(--glass-edge);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  opacity: 0; transition: opacity 0.35s;
+}
+.tag::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--caliper); margin-right: 8px; vertical-align: 1px; }
+.tag.is-on { opacity: 1; }
+#tags line { stroke: rgba(255, 255, 255, 0.75); stroke-width: 1.2; }
+#tags circle { fill: var(--caliper); }
+
+#drawing { opacity: 0; }
+#drawing line, #drawing path { stroke: var(--paper-ink); stroke-width: 1.1; fill: none; }
+#drawing text { fill: var(--paper-ink); font: 500 13px var(--font); font-stretch: 100%; }
+.drawing-block { position: absolute; right: var(--pad); bottom: var(--pad); border-collapse: collapse; color: var(--paper-ink); font-size: 0.82rem; background: #f2f1ed; }
+.drawing-block th, .drawing-block td { border: 1px solid var(--paper-ink); padding: 4px 10px; text-align: left; }
+.drawing-block th { font-weight: 600; }
+
+/* ---------- Loader ---------- */
+#loader { position: fixed; inset: 0; z-index: 60; background: #0c0d0e; display: grid; place-content: center; justify-items: center; gap: 14px; transition: opacity 0.9s; }
+#loader.is-done { opacity: 0; pointer-events: none; }
+.loader-name { margin: 0; font-weight: 750; font-stretch: 125%; font-size: 1.4rem; }
+.loader-bar { width: 220px; height: 2px; background: rgba(255,255,255,0.15); overflow: hidden; }
+.loader-bar span { display: block; height: 100%; width: 0; background: var(--caliper); transition: width 0.3s; }
+.loader-note { margin: 0; color: var(--ink-dim); font-size: 0.9rem; }
+
+/* ---------- Top bar ---------- */
+.topbar { position: fixed; inset: 0 0 auto 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; padding: 18px var(--pad); }
+.brand { font-weight: 700; font-stretch: 112%; text-decoration: none; font-size: 1.05rem; text-shadow: 0 1px 12px rgba(0,0,0,.4); }
+.valet-toggle { font: 600 0.92rem var(--font); color: var(--ink); cursor: pointer; background: var(--glass); border: 1px solid var(--glass-edge); border-radius: 999px; padding: 8px 16px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.when-valet, .valet .when-drive { display: none; }
+.valet .when-valet { display: inline; }
+
+/* ---------- Story copy over the scene ---------- */
+#story { position: relative; z-index: 3; height: 1700vh; }
+.copy { position: fixed; z-index: 3; visibility: hidden; }
+
+.hero-copy { left: var(--pad); bottom: clamp(28px, 9vh, 96px); max-width: 640px; text-shadow: 0 2px 24px rgba(0,0,0,.35); }
+.hero-copy h1 { font-size: clamp(3.4rem, 9vw, 8.4rem); margin-bottom: 18px; }
+.hero-copy p { font-size: clamp(1.05rem, 1.4vw, 1.3rem); max-width: 34ch; margin: 0 0 16px; }
+.hero-copy .hint { font-size: 0.95rem; color: var(--caliper); font-weight: 600; }
+
+.panel {
+  left: var(--pad); top: 50%; translate: 0 -50%;
+  width: min(420px, 38vw); max-height: 82vh; overflow: hidden;
+  padding: 26px 26px 22px; border-radius: 16px;
+  background: var(--glass); border: 1px solid var(--glass-edge);
+  backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2);
+}
+.panel .stop { margin: 0 0 6px; color: var(--caliper); font-weight: 600; font-size: 0.92rem; }
+.panel h2 { font-size: clamp(1.9rem, 2.7vw, 2.6rem); margin-bottom: 10px; }
+.panel .meta { margin: 0 0 18px; color: var(--ink-dim); font-size: 0.92rem; }
+.spec { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.spec li { font-size: 0.93rem; line-height: 1.45; color: var(--ink-dim); padding: 6px 0 6px 14px; border-left: 2px solid rgba(255,255,255,.12); transition: color .35s, border-color .35s; }
+.spec li b { display: block; color: var(--ink); font-weight: 650; font-stretch: 108%; }
+.spec li:not(.is-active) { max-height: 2.2em; overflow: hidden; }
+.spec li:not(.is-active) b { color: var(--ink-dim); font-weight: 600; }
+.spec li.is-active { color: var(--ink); border-left-color: var(--caliper); max-height: none; }
+.spec .spec-drawing:not(.is-active) { display: none; }
+
+/* During the CAD drawing the panel turns to paper */
+.panel.on-paper { background: rgba(242, 241, 237, 0.9); color: var(--paper-ink); border-color: rgba(0,0,0,.15); }
+.panel.on-paper .meta, .panel.on-paper .spec li { color: rgba(22,24,27,.6); }
+.panel.on-paper .spec li b, .panel.on-paper .spec li.is-active { color: var(--paper-ink); }
+.panel.on-paper .stop { color: #9b7a00; }
+
+.next-copy { left: var(--pad); top: clamp(90px, 16vh, 180px); max-width: 460px; text-shadow: 0 2px 20px rgba(0,0,0,.4); }
+.next-copy h2 { font-size: clamp(2.2rem, 4.4vw, 3.8rem); margin-bottom: 12px; }
+.next-copy p { margin: 0 0 10px; }
+
+.paper .brand { color: var(--paper-ink); text-shadow: none; transition: color .3s; }
+.paper .valet-toggle { color: var(--paper-ink); background: rgba(0,0,0,.06); border-color: rgba(0,0,0,.2); }
+
+/* ---------- After the drive ---------- */
+.keys { position: relative; z-index: 3; background: #0c0d0e; padding: clamp(80px, 14vh, 160px) var(--pad); }
+.keys h2 { font-size: clamp(2.4rem, 5vw, 4.4rem); margin-bottom: 12px; }
+.keys p { color: var(--ink-dim); max-width: 46ch; }
+.keys ul { list-style: none; padding: 0; margin: 26px 0 0; display: flex; flex-wrap: wrap; gap: 12px; }
+.keys a { display: inline-block; text-decoration: none; font-weight: 600; padding: 11px 22px; border-radius: 999px; border: 1px solid rgba(255,255,255,.35); }
+.keys a:hover { background: var(--ink); color: #0c0d0e; }
+.credits { position: relative; z-index: 3; background: #0c0d0e; color: rgba(243,241,236,.45); font-size: 0.8rem; padding: 0 var(--pad) 40px; }
+.credits p { max-width: 90ch; margin: 0; }
+
+/* ---------- Valet mode: plain and fast ---------- */
+.valet #scene, .valet #tags, .valet #drawing, .valet #loader, .valet .hint { display: none; }
+.valet #story { height: auto; padding: 100px var(--pad) 20px; display: grid; gap: 48px; max-width: 760px; }
+.valet .copy { position: static; visibility: visible; transform: none; translate: none; width: auto; max-height: none; text-align: left; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.valet .panel { background: rgba(255,255,255,.04); }
+.valet .spec li { max-height: none; color: var(--ink); }
+.valet .spec li b { color: var(--ink); }
+.valet .spec .spec-drawing { display: none; }
+
+/* ---------- Phones ---------- */
+@media (max-width: 760px) {
+  .panel { left: 12px; right: 12px; top: auto; bottom: 12px; translate: none; width: auto; max-height: 46vh; padding: 18px; }
+  .panel h2 { font-size: 1.7rem; }
+  .panel .meta { display: none; }
+  .spec li:not(.is-active) { display: none; }
+  .valet .spec li { display: block; }
+  .drawing-block { display: none; }
+}
