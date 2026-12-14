@@ -14,6 +14,7 @@ The car drawings are traced from photos with `tools/trace_car.py` (adapted from 
 | `cars/gt3rs.*` | [2023 Porsche 992 GT3 RS SCD 24](https://commons.wikimedia.org/wiki/File:2023_Porsche_992_GT3_RS_SCD_24.jpg) | MrWalkr | CC BY-SA 4.0 |
 | `cars/taycan.*` | [2020 Porsche Taycan Turbo S (21742)](https://commons.wikimedia.org/wiki/File:2020_Porsche_Taycan_Turbo_S_(21742).jpg) | Calreyn88 | CC BY-SA 4.0 |
 | `cars/dakar.*` | [2023 Porsche 911 Dakar 3](https://commons.wikimedia.org/wiki/File:2023_Porsche_911_Dakar_3.jpg) | Calreyn88 | CC BY 4.0 |
+| `cars/356.*` | [Porsche 356 Speedster 4](https://commons.wikimedia.org/wiki/File:Porsche_356_Speedster_4.jpg) | Calreyn88 | CC BY-SA 4.0 |
 
 The drawings and cutouts are adaptations, so they carry the same licenses. Number plates in the Taycan and Dakar photos were blanked before tracing (the optional boxes argument). Credits are in the page footer.
 
