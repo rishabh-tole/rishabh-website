@@ -25,7 +25,7 @@ const valetBtn = document.querySelector(".valet-toggle");
 const isValet = root.classList.contains("valet");
 valetBtn.setAttribute("aria-pressed", String(isValet));
 valetBtn.addEventListener("click", () => {
-  localStorage.setItem("valet", isValet ? "off" : "on");
+  try { localStorage.setItem("valet", isValet ? "off" : "on"); } catch {}
   location.reload();
 });
 

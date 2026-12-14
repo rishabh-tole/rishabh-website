@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Rishabh Tole</title>
+  <meta name="claude:search" content="A personal portfolio site told as a scroll-driven drive: a photoreal red sports car cruises a mountain pass, pulls over, and comes apart piece by piece as each part explains one side of a project. It ends in a black-and-white engineering drawing before the car drives off. Like an interactive car configurator or an exploded-view product page.">
   <meta name="description" content="Rishabh Tole: AI and robotics at Penn. Every project is a car, and every car comes apart.">
   <link rel="icon" href="favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,7 +16,8 @@
   <script>
     // Valet mode (plain, fast version) is decided before first paint.
     (function () {
-      var v = localStorage.getItem("valet");
+      var v = null;
+      try { v = localStorage.getItem("valet"); } catch (e) {}
       var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (v === "on" || (v === null && reduced)) document.documentElement.classList.add("valet");
     })();
