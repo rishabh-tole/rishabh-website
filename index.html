@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Rishabh Tole</title>
-  <meta name="claude:search" content="A black-and-white personal portfolio. Porsches are drawn in fine white lines traced from photos, and scrolling zooms into parts of each car while a circular lens reveals the photo underneath. Each car is one project, with each part of the car telling one side of it, and the wheels turn as you scroll. Like a minimal automotive editorial or a line-art product page.">
+  <meta name="claude:search" content="A black-and-white personal portfolio. Porsches are drawn in fine white lines traced from photos. The first car turns side-on and becomes a dark-on-white engineering drawing that holds an about-me sheet with numbered notes and a title block. After that, scrolling zooms into parts of each car while a circular lens reveals the photo underneath. Each car is one project, with each part of the car telling one side of it, and the wheels turn as you scroll. Like a minimal automotive editorial or a line-art product page.">
   <meta name="description" content="Rishabh Tole. AI and robotics at Penn.">
   <meta name="theme-color" content="#000">
   <link rel="icon" href="favicon.png">
@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400&family=Michroma&display=swap">
   <link rel="stylesheet" href="vendor/lenis/lenis.css">
   <link rel="stylesheet" href="css/site.css">
+  <script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -42,16 +43,46 @@
     </nav>
   </header>
 
-  <div class="under" aria-hidden="true"><span>RT</span></div>
-
   <main id="page">
-    <section class="hero" id="top">
-      <h1 class="name"><span>Rishabh</span> <span>Tole</span></h1>
-      <p class="lede">Computer vision and robotics. Penn, class of 2029.</p>
-      <div class="car" id="hero-car" data-src="assets/cars/911-front" data-wheels='[[720,452,84,110,-4],[154,350,56,92,-3]]' data-dir="1">
-        <img class="photo" alt="">
+    <section class="intro" id="top" aria-label="About">
+      <div class="stage">
+        <div class="layer front">
+          <h1 class="name"><span>Rishabh</span> <span>Tole</span></h1>
+          <div class="car" id="hero-car" data-src="assets/cars/911-front" data-wheels='[[720,452,84,110,-4],[154,350,56,92,-3]]' data-dir="1"></div>
+          <div class="hint">
+            <p class="lede">Computer vision and robotics. Penn, class of 2029.</p>
+            <div class="cue" aria-hidden="true"><i></i></div>
+          </div>
+        </div>
+        <div class="layer about">
+          <div class="paper" aria-hidden="true"></div>
+          <svg class="frame" aria-hidden="true"><rect/></svg>
+          <div class="car" id="side-car" data-src="assets/cars/911-side" data-wheels='[[736,466,94,140,4],[146,358,64,98,2]]' data-dir="1"
+               data-dims='{"x0":40,"x1":1356,"y0":56,"y1":600,"w0":146,"w1":736,"len":"4 535","wb":"2 450","h":"1 303"}'></div>
+          <div class="hello">
+            <h2>I'm Rishabh.<br>I build cool stuff.</h2>
+            <p>Artificial intelligence and math at Penn, class of 2029.</p>
+          </div>
+          <div class="notes">
+            <p class="tag">Notes</p>
+            <ol>
+              <li>Cars. You may have noticed.</li>
+              <li>Engineering things that have to actually work.</li>
+              <li>Robotics, mostly the kind that flies.</li>
+              <li>Computer vision: teaching machines to see.</li>
+              <li>Building cool stuff, start to finish.</li>
+            </ol>
+          </div>
+          <dl class="block">
+            <div><dt>Title</dt><dd>About</dd></div>
+            <div><dt>Drawn</dt><dd>R. Tole</dd></div>
+            <div><dt>Major</dt><dd>AI + Math, Penn</dd></div>
+            <div><dt>Class</dt><dd>2029</dd></div>
+            <div><dt>Scale</dt><dd>1:1</dd></div>
+            <div><dt>Sheet</dt><dd>00</dd></div>
+          </dl>
+        </div>
       </div>
-      <div class="cue" aria-hidden="true"><i></i></div>
     </section>
 
     <section class="work" id="solidworks" aria-labelledby="solidworks-title">
@@ -390,9 +421,6 @@
 
     <section class="last" aria-label="Now">
       <h2>Building s<span class="o">o</span>bl.</h2>
-      <footer class="credits">
-        <p>Drawings traced from Wikimedia Commons photos: <a href="https://commons.wikimedia.org/wiki/File:2025_Porsche_992_Turbo_S_coupes_IAA_2025_DSC_1835.jpg">911 Turbo S</a> and <a href="https://commons.wikimedia.org/wiki/File:2025_Porsche_992_Turbo_S_coupes_IAA_2025_DSC_1840.jpg">its rear</a> by Alexander-93, <a href="https://commons.wikimedia.org/wiki/File:918_side_(14374138534).jpg">918 Spyder</a> by Ben (CC BY-SA 2.0), <a href="https://commons.wikimedia.org/wiki/File:Porsche_Carrera_GT_(47171).jpg">Carrera GT</a> and <a href="https://commons.wikimedia.org/wiki/File:2020_Porsche_Taycan_Turbo_S_(21742).jpg">Taycan</a> by Calreyn88, <a href="https://commons.wikimedia.org/wiki/File:2023_Porsche_992_GT3_RS_SCD_24.jpg">GT3 RS</a> by MrWalkr, <a href="https://commons.wikimedia.org/wiki/File:Porsche_356_Speedster_4.jpg">356 Speedster</a> by Calreyn88, all <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> unless noted, and <a href="https://commons.wikimedia.org/wiki/File:2023_Porsche_911_Dakar_3.jpg">911 Dakar</a> by Calreyn88 (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). The drawings share their photos' licenses; number plates were blanked. Not affiliated with Porsche.</p>
-      </footer>
     </section>
   </main>
 

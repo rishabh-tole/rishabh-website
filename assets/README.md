@@ -8,6 +8,7 @@ The car drawings are traced from photos with `tools/trace_car.py` (adapted from 
 | File | Photo | Author | License |
 |---|---|---|---|
 | `cars/911-front.*` | [2025 Porsche 992 Turbo S coupes IAA 2025 DSC 1835](https://commons.wikimedia.org/wiki/File:2025_Porsche_992_Turbo_S_coupes_IAA_2025_DSC_1835.jpg) | Alexander-93 | CC BY-SA 4.0 |
+| `cars/911-side.*` | [2025 Porsche 992 Turbo S coupes IAA 2025 DSC 1836](https://commons.wikimedia.org/wiki/File:2025_Porsche_992_Turbo_S_coupes_IAA_2025_DSC_1836.jpg) | Alexander-93 | CC BY-SA 4.0 |
 | `cars/911-rear.*` | [2025 Porsche 992 Turbo S coupes IAA 2025 DSC 1840](https://commons.wikimedia.org/wiki/File:2025_Porsche_992_Turbo_S_coupes_IAA_2025_DSC_1840.jpg) | Alexander-93 | CC BY-SA 4.0 |
 | `cars/918-side.*` | [918 side (14374138534)](https://commons.wikimedia.org/wiki/File:918_side_(14374138534).jpg) | Ben | CC BY-SA 2.0 |
 | `cars/carreragt.*` | [Porsche Carrera GT (47171)](https://commons.wikimedia.org/wiki/File:Porsche_Carrera_GT_(47171).jpg) | Calreyn88 | CC BY-SA 4.0 |
@@ -16,7 +17,7 @@ The car drawings are traced from photos with `tools/trace_car.py` (adapted from 
 | `cars/dakar.*` | [2023 Porsche 911 Dakar 3](https://commons.wikimedia.org/wiki/File:2023_Porsche_911_Dakar_3.jpg) | Calreyn88 | CC BY 4.0 |
 | `cars/356.*` | [Porsche 356 Speedster 4](https://commons.wikimedia.org/wiki/File:Porsche_356_Speedster_4.jpg) | Calreyn88 | CC BY-SA 4.0 |
 
-The drawings and cutouts are adaptations, so they carry the same licenses. Number plates in the Taycan and Dakar photos were blanked before tracing (the optional boxes argument). Credits are in the page footer.
+The drawings and cutouts are adaptations, so they carry the same licenses. Number plates in the Taycan and Dakar photos were blanked before tracing (the optional boxes argument). These credits live here rather than on the page. Tracing used the 3840px versions of each photo; the lens images are kept up to 3200px wide.
 
 To add a car: cut it out with rembg (`rembg i -m isnet-general-use -om photo.jpg mask.png`), then run
 `python tools/trace_car.py photo.jpg mask.png <name> [x0,y0,x1,y1 ...]`, then add its `data-wheels` ellipses (`[cx, cy, rx, ry, degrees]` in drawing units) so the rims turn.

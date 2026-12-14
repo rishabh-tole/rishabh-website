@@ -23,7 +23,7 @@
     el.vbH = vb.height;
     el.style.aspectRatio = `${vb.width} / ${vb.height}`;
     el.photo = el.querySelector(".photo");
-    el.photo.src = base + ".webp";
+    if (el.photo) el.photo.src = base + ".webp";
     el.paths = [...svg.querySelectorAll("path")];
     for (const p of el.paths) {
       p.setAttribute("pathLength", "1");
@@ -33,6 +33,8 @@
     wheels(el);
     el.drawn = -1;
     draw(el, still ? 1 : 0);
+    if (el.dataset.dims) dims(el);
+    el.classList.add("ready");
     return el;
   }
 
@@ -50,8 +52,9 @@
     const mask = document.createElementNS(NS, "mask");
     mask.id = id + "m";
     mask.setAttribute("maskUnits", "userSpaceOnUse");
-    for (const [k, v] of Object.entries({ x: -1e4, y: -1e4, width: 3e4, height: 3e4 })) mask.setAttribute(k, v);
-    mask.innerHTML = `<rect x="-10000" y="-10000" width="30000" height="30000" fill="#fff"/>`;
+    const box = { x: -el.vbW * 0.25, y: -el.vbH * 0.25, width: el.vbW * 1.5, height: el.vbH * 1.5 };
+    for (const [k, v] of Object.entries(box)) mask.setAttribute(k, v);
+    mask.innerHTML = `<rect x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" fill="#fff"/>`;
     defs.appendChild(mask);
     const body = document.createElementNS(NS, "g");
     body.setAttribute("mask", `url(#${id}m)`);
@@ -95,6 +98,45 @@
       const tx = w.cx - (m00 * w.cx + m01 * w.cy), ty = w.cy - (m10 * w.cx + m11 * w.cy);
       w.g.setAttribute("transform", `matrix(${m00} ${m10} ${m01} ${m11} ${tx} ${ty})`);
     }
+  }
+
+  // Engineering-drawing marks for the about sheet: centre lines on the wheels, and
+  // dimension lines for length, wheelbase and height, in the car's drawing units.
+  function dims(el) {
+    const d = JSON.parse(el.dataset.dims);
+    const g = document.createElementNS(NS, "g");
+    g.setAttribute("class", "dims");
+    const lines = [], add = (dd, cls) => {
+      const p = document.createElementNS(NS, "path");
+      p.setAttribute("d", dd);
+      if (cls) p.setAttribute("class", cls);
+      p.setAttribute("pathLength", "1");
+      p.style.strokeDasharray = cls ? "" : "1 1";
+      g.appendChild(p);
+      lines.push(p);
+    };
+    const tick = (x, y, dir) => `M${x} ${y}l${8 * dir} -6M${x} ${y}l${8 * dir} 6`;
+    const label = (x, y, t, rot) => {
+      const e = document.createElementNS(NS, "text");
+      e.setAttribute("x", x); e.setAttribute("y", y);
+      e.setAttribute("text-anchor", "middle");
+      if (rot) e.setAttribute("transform", `rotate(-90 ${x} ${y})`);
+      e.textContent = t;
+      g.appendChild(e);
+      return e;
+    };
+    const yw = d.y1 + 48, yl = d.y1 + 104, xh = d.x1 + 64;
+    for (const [cx, cy, rx, ry] of JSON.parse(el.dataset.wheels)) {
+      add(`M${cx - rx * 1.25} ${cy}H${cx + rx * 1.25}M${cx} ${cy - ry * 1.18}V${cy + ry * 1.18}`, "cl");
+    }
+    add(`M${d.w0} ${d.y1 - 20}V${yw + 14}M${d.w1} ${d.y1 + 8}V${yw + 14}M${d.w0} ${yw}H${d.w1}` + tick(d.w0, yw, 1) + tick(d.w1, yw, -1));
+    add(`M${d.x0} ${d.y1 - 120}V${yl + 14}M${d.x1} ${d.y1 - 160}V${yl + 14}M${d.x0} ${yl}H${d.x1}` + tick(d.x0, yl, 1) + tick(d.x1, yl, -1));
+    add(`M${d.x1 + 20} ${d.y0}H${xh + 14}M${d.x1 + 20} ${d.y1}H${xh + 14}M${xh} ${d.y0}V${d.y1}`
+      + `M${xh} ${d.y0}l-6 8M${xh} ${d.y0}l6 8M${xh} ${d.y1}l-6 -8M${xh} ${d.y1}l6 -8`);
+    const texts = [label((d.w0 + d.w1) / 2, yw - 12, d.wb), label((d.x0 + d.x1) / 2, yl - 12, d.len), label(xh - 14, (d.y0 + d.y1) / 2, d.h, true)];
+    el.svg.appendChild(g);
+    el.dimLines = lines;
+    el.dimTexts = texts;
   }
 
   // Lines draw in their stored order (outline first, then longest), overlapping.
@@ -181,6 +223,16 @@
   });
 
   const heroCar = document.getElementById("hero-car");
+  const sideCar = document.getElementById("side-car");
+  const introSec = document.querySelector(".intro");
+  const about = document.querySelector(".about");
+  const frameRect = document.querySelector(".frame rect");
+  const nameEl = document.querySelector(".name");
+  const hint = document.querySelector(".hint");
+  const hello = document.querySelector(".hello");
+  const tag = document.querySelector(".notes .tag");
+  const notes = [...document.querySelectorAll(".notes li")];
+  const block = document.querySelector(".block");
 
   /* ---------- Layout ---------- */
   function layout() {
@@ -189,6 +241,16 @@
       const W = small() ? vw * 1.02 : Math.min(1240, vw * 0.9);
       place(heroCar, W, vw / 2, vh * 0.6);
     }
+    if (sideCar.vbW) {
+      // On the sheet: right of the text on wide screens, between headline and notes on phones.
+      if (small()) place(sideCar, vw * 0.84, vw * 0.47, vh * 0.43);
+      else place(sideCar, Math.min(860, vw * 0.5), vw * 0.6, vh * 0.43);
+    }
+    const inset = small() ? 12 : 22;
+    frameRect.setAttribute("x", inset); frameRect.setAttribute("y", inset);
+    frameRect.setAttribute("width", Math.max(0, vw - inset * 2)); frameRect.setAttribute("height", Math.max(0, vh - inset * 2));
+    frameRect.setAttribute("pathLength", "1");
+    frameRect.style.strokeDasharray = "1 1";
     if (still) return;
     for (const sc of scenes) {
       const car = sc.car;
@@ -216,18 +278,62 @@
     gsap.to(intro, { p: 1, duration: 3.2, delay: 0.25, ease: "power2.inOut", onUpdate: () => draw(heroCar, intro.p) });
   }
 
-  // Hero lens follows the pointer, like sobl's.
-  const hl = { x: 0, y: 0, tx: 0, ty: 0, open: false, k: 0 };
-  const hero = document.querySelector(".hero");
-  hero.addEventListener("pointermove", (e) => {
-    if (e.pointerType !== "mouse" && !e.buttons) return;
-    const r = heroCar.getBoundingClientRect();
-    hl.tx = ((e.clientX - r.left) / r.width) * heroCar.vbW;
-    hl.ty = ((e.clientY - r.top) / r.height) * heroCar.vbH;
-    if (hl.k === 0) { hl.x = hl.tx; hl.y = hl.ty; }
-    hl.open = intro.p > 0.7;
-  });
-  hero.addEventListener("pointerleave", () => (hl.open = false));
+  /* ---------- Intro: the car turns side-on and becomes the about sheet ---------- */
+  const seg = (p, a, b) => clamp((p - a) / (b - a));
+  let introST = null;
+  const ink = [242, 242, 240], dark = [22, 22, 22];
+  function introAt(p) {
+    // The name lifts away and the front view swings out.
+    const n = ease(seg(p, 0.02, 0.13));
+    nameEl.style.transform = `translate3d(0, ${-n * 70}px, 0)`;
+    nameEl.style.opacity = 1 - n;
+    hint.style.opacity = 1 - seg(p, 0, 0.05);
+    const t = ease(seg(p, 0.05, 0.32));
+    heroCar.style.transform = `perspective(1500px) rotateY(${-74 * t}deg) scale(${1 - 0.1 * t})`;
+    heroCar.style.opacity = 1 - seg(p, 0.15, 0.27);
+    heroCar.style.visibility = p > 0.27 ? "hidden" : "";
+
+    // Once flat, drop the 3D transform so the browser paints the sheet as plain 2D.
+    // The side view swings in from where the front view was, then settles on the sheet.
+    if (sideCar.base && heroCar.base) {
+      const h = heroCar.base, b = sideCar.base, m = ease(seg(p, 0.12, 0.5));
+      const k0 = (h.W * 0.92) / b.W;
+      const dx = (h.L + h.W / 2 - (b.L + b.W / 2)) * (1 - m), dy = (h.T + h.H / 2 - (b.T + b.H / 2)) * (1 - m);
+      const turnBit = t < 1 ? ` perspective(1500px) rotateY(${62 * (1 - t)}deg)` : "";
+      sideCar.style.transform = m < 1 || t < 1 ? `translate(${dx}px, ${dy}px) scale(${lerp(k0, 1, m)})${turnBit}` : "none";
+      sideCar.style.opacity = seg(p, 0.13, 0.24);
+      draw(sideCar, ease(seg(p, 0.13, 0.42)));
+    }
+
+    // Black turns to paper, white lines to ink.
+    const w = ease(seg(p, 0.3, 0.46));
+    const c = ink.map((v, i) => Math.round(lerp(v, dark[i], w)));
+    sideCar.style.setProperty("--line", `rgb(${c})`);
+    about.style.setProperty("--paper", w);
+    frameRect.style.strokeDashoffset = 1 - ease(seg(p, 0.38, 0.56));
+    if (sideCar.dimLines) {
+      sideCar.dimLines.forEach((l, i) => {
+        const q = ease(seg(p, 0.42 + i * 0.03, 0.54 + i * 0.03));
+        if (l.classList.contains("cl")) l.style.opacity = q;
+        else l.style.strokeDashoffset = 1 - q;
+      });
+      sideCar.dimTexts.forEach((e, i) => (e.style.opacity = seg(p, 0.5 + i * 0.03, 0.56 + i * 0.03)));
+    }
+
+    // The words.
+    const show = (e, a, b) => {
+      const q = ease(seg(p, a, b));
+      e.style.opacity = q;
+      e.style.transform = `translate3d(0, ${(1 - q) * 18}px, 0)`;
+    };
+    show(hello, 0.46, 0.56);
+    show(tag, 0.52, 0.58);
+    notes.forEach((li, i) => show(li, 0.54 + i * 0.025, 0.62 + i * 0.025));
+    show(block, 0.6, 0.68);
+
+    // Then the whole sheet fades back to black for the projects.
+    about.style.opacity = 1 - ease(seg(p, 0.88, 0.985));
+  }
 
   /* ---------- Scroll-driven scenes ---------- */
   function showStep(sc, i) {
@@ -300,15 +406,18 @@
     last = now;
     const v = lenis ? lenis.velocity : 0;
 
-    // Hero: wheels roll steadily; the lens follows the pointer.
-    hl.x += (hl.tx - hl.x) * 0.16;
-    hl.y += (hl.ty - hl.y) * 0.16;
-    hl.k = clamp(hl.k + (hl.open ? 0.06 : -0.08));
-    if (heroCar.vbW) {
-      const scale = heroCar.getBoundingClientRect().width / heroCar.offsetWidth || 1;
-      lens(heroCar, hl.x, hl.y, (ease(hl.k) * Math.min(innerWidth, innerHeight) * 0.16) / scale);
-      heroCar.angle += heroCar.spin * dt * (3.2 + Math.abs(v) * 0.08) * clamp(intro.p * 1.5);
-      turn(heroCar, heroCar.angle);
+    // Intro: the first car's wheels roll steadily, then the sheet's.
+    const ip = introST ? introST.progress : 0;
+    if (ip < 1) {
+      introAt(ip);
+      if (heroCar.vbW) {
+        heroCar.angle += heroCar.spin * dt * (3.2 + Math.abs(v) * 0.08) * clamp(intro.p * 1.5);
+        turn(heroCar, heroCar.angle);
+      }
+      if (sideCar.vbW) {
+        sideCar.angle += sideCar.spin * dt * (1.4 + Math.abs(v) * 0.06);
+        turn(sideCar, sideCar.angle);
+      }
     }
 
     // Project cars: wheels roll with the scroll, like driving.
@@ -323,13 +432,11 @@
 
   /* ---------- Rubber band at the ends of the page ---------- */
   const page = document.getElementById("page");
-  const under = document.querySelector(".under");
   const band = { v: 0 };
   let release = 0, spring = null;
   const maxPull = () => innerHeight * 0.3;
   function applyBand() {
     page.style.transform = band.v ? `translate3d(0, ${-band.v}px, 0)` : "";
-    under.style.setProperty("--o", clamp(band.v / (maxPull() * 0.55)).toFixed(3));
   }
   function pull(d) {
     if (spring) spring.kill();
@@ -338,7 +445,7 @@
     applyBand();
     clearTimeout(release);
     release = setTimeout(() => {
-      spring = gsap.to(band, { v: 0, duration: 1.25, ease: "elastic.out(1, 0.42)", onUpdate: applyBand });
+      spring = gsap.to(band, { v: 0, duration: 1.1, ease: "expo.out", onUpdate: applyBand });
     }, 110);
   }
   const atEnd = () => (lenis ? lenis.scroll >= lenis.limit - 1 : innerHeight + scrollY >= root.scrollHeight - 1);
@@ -359,17 +466,23 @@
   }
 
   /* ---------- Start ---------- */
-  Promise.all([heroCar, ...scenes.map((s) => s.car)].map(loadCar)).then(() => {
+  // The first car starts as soon as it and the fonts are in; the rest load behind it.
+  const fonts = document.fonts ? document.fonts.ready : Promise.resolve();
+  const first = loadCar(heroCar);
+  Promise.all([first, fonts]).then(() => {
     layout();
     if (still) return;
+    introST = ScrollTrigger.create({ trigger: introSec, start: "top top", end: "bottom bottom" });
+    gsap.ticker.add(frame);
+    heroIntro();
+  });
+  Promise.all([first, loadCar(sideCar), ...scenes.map((s) => loadCar(s.car))]).then(() => {
+    layout();
+    if (still) { draw(sideCar, 1); return; }
     for (const sc of scenes) sc.st = ScrollTrigger.create({ trigger: sc.sec, start: "top top", end: "bottom bottom" });
-    gsap.to(".hero .name", { yPercent: -60, opacity: 0, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
-    gsap.to(".hero .lede, .hero .cue", { opacity: 0, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "30% top", scrub: true } });
-    gsap.to(heroCar, { y: -innerHeight * 0.16, scale: 1.08, transformOrigin: "50% 50%", ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
     gsap.from(".contact h2, .contact li", { y: 40, opacity: 0, duration: 1.2, stagger: 0.08, ease: "expo.out", scrollTrigger: { trigger: ".contact", start: "top 70%" } });
     gsap.from(".last h2", { yPercent: 30, opacity: 0, duration: 1.6, ease: "expo.out", scrollTrigger: { trigger: ".last", start: "top 60%" } });
-    (document.fonts ? document.fonts.ready : Promise.resolve()).then(heroIntro);
-    gsap.ticker.add(frame);
+    ScrollTrigger.refresh();
     addEventListener("resize", () => { layout(); ScrollTrigger.refresh(); });
   });
 }

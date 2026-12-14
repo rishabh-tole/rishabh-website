@@ -24,9 +24,10 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 WORK_W = 1400
-TONE_BLUR, TONES, TONE_MIN = 3.0, 4, 140
-EDGE_BLUR, EDGE_HI, EDGE_MIN = 1.4, 0.90, 70
-RIB_BLUR, RIB_HI, RIB_MIN = 1.1, 0.93, 50
+TONE_BLUR, TONES, TONE_MIN = 5.0, 2, 320
+EDGE_BLUR, EDGE_HI, EDGE_MIN = 1.7, 0.925, 95
+RIB_BLUR, RIB_HI, RIB_MIN = 1.2, 0.955, 80
+LENS_W = 3200   # the lens photo is kept up to this wide
 FOLLOW = 0.5
 LOCAL, ADAPT = 22, 0.3
 
@@ -283,7 +284,9 @@ def main(photo_path, mask_path, name, *boxes):
     (out / f"{name}.svg").write_text(svg)
 
     car = Image.composite(photo.convert("L"), Image.new("L", photo.size, 0), mask)
-    car.save(out / f"{name}.webp", quality=82)
+    if car.width > LENS_W:
+        car = car.resize((LENS_W, round(car.height * LENS_W / car.width)), Image.LANCZOS)
+    car.save(out / f"{name}.webp", quality=80)
     print(f"{name}: {len(paths)} lines, {w}x{h}, svg {len(svg) // 1024} KB")
 
 
