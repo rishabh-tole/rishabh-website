@@ -259,3 +259,13 @@ a:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
 .still .hello, .still .notes .tag, .still .notes li, .still .block, .still .name span { opacity: 1; }
 .still .dims { display: none; }
 
+/* ---------- The last word ---------- */
+.last { height: 100svh; display: grid; place-items: center; position: relative; }
+.last h2 { font: 400 clamp(30px, 5.4vw, 92px)/1 var(--wide); letter-spacing: -.02em; text-align: center; }
+
+/* The bar over the o in sobl. */
+.last .o { position: relative; }
+.last .o::before {
+  content: ""; position: absolute; left: 50%; width: 0.5em; top: 0.37em;
+  height: 0.07em; background: currentColor; transform: translateX(-50%);
+}

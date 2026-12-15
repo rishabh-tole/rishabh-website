@@ -550,6 +550,7 @@
     if (still) return;
     for (const sc of scenes) if (!sc.st) sc.st = ScrollTrigger.create({ trigger: sc.sec, start: "top top", end: "bottom bottom" });
     gsap.from(".contact h2, .contact li", { y: 40, opacity: 0, duration: 1.2, stagger: 0.08, ease: "expo.out", scrollTrigger: { trigger: ".contact", start: "top 70%" } });
+    gsap.from(".last h2", { yPercent: 30, opacity: 0, duration: 1.6, ease: "expo.out", scrollTrigger: { trigger: ".last", start: "top 60%" } });
     ScrollTrigger.refresh();
     addEventListener("resize", () => { layout(); ScrollTrigger.refresh(); });
   });
