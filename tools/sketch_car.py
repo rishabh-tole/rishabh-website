@@ -37,6 +37,7 @@ TYRE = 1.25         # tyre ring, in rim radii
 RIDGE = 0.03        # Sato ridge threshold (4x photo, after CLAHE)
 CLAHE = 2.0         # local contrast equalisation before the ridge filter
 RIDGE_LEN = 5       # ridges are cleaner, so shorter ones are kept
+CROWD_R, CROWD_N, CROWD_LEN = 14, 7, 30   # texture: radius, neighbours, keep-length
 FINE_LEN = 1.5      # inside "fine" boxes (lettering) almost everything is kept
 
 
@@ -237,6 +238,16 @@ def main(spec_path, photo_path, mask_path, name, *rest):
         if np.mean(near[yi, xi] > 0) > 0.7:
             continue
         detail.append((p, False, "d"))
+
+    # Texture (carbon weave, grille mesh, speckled reflections) comes out as a thick crowd
+    # of short strokes. Keep the long ones there; drop short ones whose neighbourhood is crowded.
+    if detail:
+        from scipy.spatial import cKDTree
+        mids = np.array([p[len(p) // 2] for p, _, _ in detail])
+        lens = np.array([float(np.sum(np.linalg.norm(np.diff(p, axis=0), axis=1))) for p, _, _ in detail])
+        crowd = np.array([len(n) - 1 for n in cKDTree(mids).query_ball_point(mids, CROWD_R)])
+        fine_box = lambda m: any(x0 <= m[0] <= x1 and y0 <= m[1] <= y1 for x0, y0, x1, y1 in spec.get("fine", []))
+        detail = [d for d, L, c, m in zip(detail, lens, crowd, mids) if L >= CROWD_LEN or c < CROWD_N or fine_box(m)]
 
     # Wheels: tyre and rim rings stay put, the traced detail inside turns.
     ring = lambda r: [[round(r * math.cos(t), 4), round(r * math.sin(t), 4)] for t in np.linspace(0, 2 * math.pi, 73)[:-1]]

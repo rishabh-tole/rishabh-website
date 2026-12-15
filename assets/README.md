@@ -30,3 +30,9 @@ L0-smoothed photo, skeletonised, linked and smoothed (class `d`). Inside the
 rims it uses a flow-based DoG (`tools/fdog.py`) instead, which draws straighter
 spokes, and writes those strokes to `<name>.wheels.json` so they turn.
 `quiet` boxes in the spec keep only long strokes in busy areas like lamps and glass.
+
+All seven cars now use `sketch_car.py` with `--hi`. Their specs are in `tools/cars/`:
+the six newer ones have no hand curves (the outline comes from the mask), and
+`quiet` boxes calm textured areas like carbon bonnets, grille mesh and reflections.
+Plates are blanked in the photo before tracing. Each car's `<name>.wheels.json` holds
+its own traced spokes, loaded by the page through `data-art` (no more `data-rim`).
