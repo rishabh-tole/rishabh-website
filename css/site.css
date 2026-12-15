@@ -258,8 +258,6 @@ a:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
 .still .hello, .still .notes, .still .block { position: static; width: auto; max-width: 640px; margin-top: 6vh; }
 .still .hello, .still .notes .tag, .still .notes li, .still .block, .still .name span { opacity: 1; }
 .still .dims { display: none; }
-.still #hero-side { display: none; }
-.car { transform-origin: 50% 50%; will-change: transform; }
 
 /* ---------- The last word ---------- */
 .last { height: 100svh; display: grid; place-items: center; position: relative; }

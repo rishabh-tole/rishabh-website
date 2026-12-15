@@ -204,13 +204,6 @@
     el.base = { L: cx - W / 2, T: cy - H / 2, W, H };
   }
 
-  // A turn: the drawing squashes sideways (sx < 1) and drifts left (dx, in pixels), as if
-  // the car were rotating on the spot. Paired with drawing out and in, one car turns into
-  // the next. Fully open (sx 1, dx 0) clears the transform.
-  function yaw(el, sx, dx = 0) {
-    el.style.transform = sx >= 0.999 && Math.abs(dx) < 0.5 ? "" : `translate3d(${dx.toFixed(1)}px, 0, 0) scaleX(${sx.toFixed(4)})`;
-  }
-
   // The lens: the photo inside a circle at (x, y) in the car's own drawing units.
   function lens(el, x, y, r) {
     el.style.setProperty("--lx", (x / el.vbW) * 100 + "%");
@@ -241,7 +234,7 @@
     const sc = {
       sec,
       pin: sec.querySelector(".pin"),
-      car: sec.querySelector(".car:not(.alt)"),
+      car: sec.querySelector(".car"),
       head: sec.querySelector(".head"),
       steps: [...sec.querySelectorAll(".steps li")],
       leader: sec.querySelector(".leader"),
@@ -275,7 +268,6 @@
   });
 
   const heroCar = document.getElementById("hero-car");
-  const sideCar = document.getElementById("hero-side");
   const first = scenes.find((sc) => sc.pre);
   const pin0 = first.pin;
   const frameRect = pin0.querySelector(".frame rect");
@@ -283,7 +275,6 @@
   const hint = pin0.querySelector(".hint");
   const hello = pin0.querySelector(".hello");
   const tag = pin0.querySelector(".notes .tag");
-  const notesList = pin0.querySelector(".notes ol");
   const notes = [...pin0.querySelectorAll(".notes li")];
   const block = pin0.querySelector(".block");
 
@@ -329,7 +320,7 @@
     if (still) return;
     gsap.fromTo(name, { yPercent: 40, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 1.6, stagger: 0.1, ease: "expo.out" });
     gsap.fromTo(".lede, .cue", { opacity: 0 }, { opacity: 1, duration: 1.4, delay: 1.4, ease: "power2.out" });
-    gsap.to(intro, { p: 1, duration: 3.2, delay: 0.25, ease: "power2.inOut" });
+    gsap.to(intro, { p: 1, duration: 3.2, delay: 0.25, ease: "power2.inOut", onUpdate: () => draw(heroCar, intro.p) });
   }
 
   /* ---------- Intro: one car, two fades ----------
@@ -347,25 +338,6 @@
     else c = between(car.aboutCam, c0, ease(seg(q, 0.72, 0.96)));
     camera(car, c);
 
-    // The turn. The page opens on the car side-on; as it moves onto the sheet it turns
-    // left to show its front, then turns once more on its way to the first project.
-    const W = car.base.W * c.s, H = car.base.H * c.s;
-    const out = ease(seg(q, 0.04, 0.15)), inn = ease(seg(q, 0.11, 0.28));
-    const spin = Math.sin(Math.PI * seg(q, 0.74, 0.95));
-    let sx = 0.1 + 0.9 * inn, dx = (1 - inn) * W * 0.09;
-    sx *= 1 - 0.88 * spin;
-    yaw(car, sx, dx - spin * W * 0.05);
-    draw(car, Math.min(inn, 1 - 0.8 * spin));
-    if (sideCar && sideCar.vbW) {
-      // The side view rides the same camera: same width, wheels on the same ground.
-      const sw = W * 1.02, sh = sw * (sideCar.vbH / sideCar.vbW);
-      const L = car.base.L + c.tx, T = car.base.T + c.ty;
-      place(sideCar, sw, L + W / 2, T + H - sh / 2);
-      yaw(sideCar, 1 - 0.9 * out, -out * W * 0.09);
-      draw(sideCar, intro.p * (1 - out));
-      sideCar.style.visibility = out >= 1 ? "hidden" : "";
-    }
-
     // The name lifts away.
     const n = ease(seg(q, 0.01, 0.1));
     nameEl.style.transform = `translate3d(0, ${-n * 70}px, 0)`;
@@ -379,17 +351,16 @@
     const lt = ease(seg(t, 0.4, 0.62));
     const line = mix(WHITE, INK, lt);
     car.style.setProperty("--line", line);
-    if (sideCar) sideCar.style.setProperty("--line", line);
     pin0.style.setProperty("--paper", t.toFixed(4));
     const onPaper = t > 0.5;
 
     // The frame and the dimensions draw in after the first flip and fade before the second.
-    const fade = 1 - ease(seg(q, 0.62, 0.7));
+    const out = 1 - ease(seg(q, 0.62, 0.7));
     frameRect.style.strokeDashoffset = 1 - ease(seg(q, 0.2, 0.36));
     frameRect.style.stroke = line;
-    frameRect.parentNode.style.opacity = fade * seg(t, 0.85, 1);
+    frameRect.parentNode.style.opacity = out * seg(t, 0.85, 1);
     if (car.dimG) {
-      car.dimG.style.opacity = fade * seg(t, 0.85, 1);
+      car.dimG.style.opacity = out * seg(t, 0.85, 1);
       car.dimLines.forEach((l, i) => {
         const p = ease(seg(q, 0.26 + i * 0.025, 0.38 + i * 0.025));
         if (l.classList.contains("cl")) l.style.opacity = p;
@@ -400,13 +371,12 @@
 
     // The words.
     const show = (e, a, b) => {
-      const p = ease(seg(q, a, b)) * fade;
+      const p = ease(seg(q, a, b)) * out;
       e.style.opacity = onPaper ? p : 0;
       e.style.transform = `translate3d(0, ${(1 - ease(seg(q, a, b))) * 18}px, 0)`;
     };
     show(hello, 0.24, 0.36);
     show(tag, 0.3, 0.38);
-    notesList.style.opacity = tag.style.opacity;
     notes.forEach((li, i) => show(li, 0.31 + i * 0.022, 0.4 + i * 0.022));
     show(block, 0.38, 0.46);
   }
@@ -445,11 +415,7 @@
     }
     if (sc.pre && !(sc.lastSeg >= 0)) introAt(1, car.cams[0]);
     sc.lastSeg = seg;
-    // Each car turns in as it draws, and turns away at the end into the next one.
-    const inK = sc.pre ? 1 : ease(clamp(seg / 0.85)), outK = ease(clamp((seg - N - 1.45) / 0.55));
-    const Wc = car.base.W;
-    yaw(car, (0.1 + 0.9 * inK) * (1 - 0.9 * outK), (1 - inK) * Wc * 0.09 - outK * Wc * 0.09);
-    draw(car, Math.min(inK, 1 - outK));
+    if (!sc.pre) draw(car, ease(clamp(seg / 0.85)));
     sc.head.classList.toggle("in", seg > 0.12);
     sc.rail.classList.toggle("in", seg > 0.6 && seg < N + 1.35);
 
@@ -507,7 +473,6 @@
       const car = sc.car, wake = sc.pre ? clamp(intro.p * 1.5) : 1;
       car.angle += car.spin * dt * (sc.pre ? 2.4 : 0.6) * wake + car.spin * dt * v * 0.06;
       turn(car, car.angle);
-      if (sc.pre && sideCar && sideCar.wheels) { sideCar.angle = car.angle; turn(sideCar, car.angle); }
     }
   }
 
@@ -572,7 +537,7 @@
   /* ---------- Start ---------- */
   // The first car starts as soon as it and the fonts are in; the rest load behind it.
   const fonts = document.fonts ? document.fonts.ready : Promise.resolve();
-  const firstCar = Promise.all([loadCar(heroCar), sideCar ? loadCar(sideCar) : null]).then(([c]) => c);
+  const firstCar = loadCar(heroCar);
   Promise.all([firstCar, fonts]).then(() => {
     layout();
     if (still) return;
