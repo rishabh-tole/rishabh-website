@@ -8,6 +8,7 @@ The car drawings are traced from photos with `tools/trace_car.py`: L0 smoothing 
 | File | Photo | Author | License |
 |---|---|---|---|
 | `cars/911-front.*` | [2025 Porsche 992 Turbo S coupes IAA 2025 DSC 1835](https://commons.wikimedia.org/wiki/File:2025_Porsche_992_Turbo_S_coupes_IAA_2025_DSC_1835.jpg) | Alexander-93 | CC BY-SA 4.0 |
+| `cars/911-profile.*` | [2025 Porsche 992 Turbo S coupes IAA 2025 DSC 1837](https://commons.wikimedia.org/wiki/File:2025_Porsche_992_Turbo_S_coupes_IAA_2025_DSC_1837.jpg) | Alexander-93 | CC BY-SA 4.0 |
 | `cars/918-side.*` | [918 side (14374138534)](https://commons.wikimedia.org/wiki/File:918_side_(14374138534).jpg) | Ben | CC BY-SA 2.0 |
 | `cars/carreragt.*` | [Porsche Carrera GT (47171)](https://commons.wikimedia.org/wiki/File:Porsche_Carrera_GT_(47171).jpg) | Calreyn88 | CC BY-SA 4.0 |
 | `cars/gt3rs.*` | [2023 Porsche 992 GT3 RS SCD 24](https://commons.wikimedia.org/wiki/File:2023_Porsche_992_GT3_RS_SCD_24.jpg) | MrWalkr | CC BY-SA 4.0 |
@@ -36,3 +37,8 @@ the six newer ones have no hand curves (the outline comes from the mask), and
 `quiet` boxes calm textured areas like carbon bonnets, grille mesh and reflections.
 Plates are blanked in the photo before tracing. Each car's `<name>.wheels.json` holds
 its own traced spokes, loaded by the page through `data-art` (no more `data-rim`).
+
+`911-profile` is the same car side-on. The page opens on it, then it turns into
+`911-front` as the drawing sheet comes in: each turn squashes the drawing sideways
+while its detail draws out, and the next car widens back in as it draws. Every
+project car turns in and out the same way.
